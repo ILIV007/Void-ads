@@ -1,0 +1,294 @@
+/* Void Ads — end-to-end test against a real Chrome 158.
+   Chrome 158 dropped --load-extension, so the extension is installed through
+   CDP Extensions.loadUnpacked (needs --enable-unsafe-extension-debugging).
+
+   Asserts: load, service worker answer, DNR ruleset, real network blocking,
+   control request untouched, cosmetic CSS, identity switch, popup render. */
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+
+const BS = String.fromCharCode(92);
+const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const root = path.resolve(import.meta.dirname, '..');
+const extDir = path.join(root, 'dist', 'chrome');
+const PORT = 9333;
+const PAGE_PORT = 8899;
+
+if (!fs.existsSync(path.join(extDir, 'manifest.json'))) {
+  console.error('build first: node scripts/build.mjs');
+  process.exit(1);
+}
+
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'void-ads-e2e-'));
+const results = [];
+const check = (name, ok, extra = '') => {
+  results.push({ name, ok });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ---------- probe page ---------- */
+const PROBE = `<!doctype html><html><head><meta charset="utf-8"><title>void-ads probe</title></head>
+<body>
+<h1>probe</h1>
+<img src="https://doubleclick.net/pixel.gif?x=1" width="1" height="1" alt="">
+<img src="https://www.google-analytics.com/collect?v=1" width="1" height="1" alt="">
+<script src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js" async></script>
+<script src="https://criteo.com/static/js/x.js" async></script>
+<img src="https://example.com/control.png" width="1" height="1" alt="control">
+<div class="adsbygoogle" id="adblock-probe" style="width:10px;height:10px;background:red">ad slot</div>
+<div id="picker-target" style="width:10px;height:10px;background:blue">visible element</div>
+</body></html>`;
+
+const server = http.createServer((req, res) => {
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+  res.end(PROBE);
+});
+
+/* ---------- CDP ---------- */
+async function cdp(wsUrl) {
+  const ws = new WebSocket(wsUrl);
+  await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = () => reject(new Error('ws error')); });
+  let seq = 0;
+  const pending = new Map();
+  const events = [];
+  ws.onmessage = (raw) => {
+    const msg = JSON.parse(raw.data);
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      msg.error ? reject(new Error(JSON.stringify(msg.error))) : resolve(msg.result);
+    } else if (msg.method) events.push(msg);
+  };
+  return {
+    events,
+    send(method, params = {}) {
+      const id = ++seq;
+      return new Promise((resolve, reject) => {
+        pending.set(id, { resolve, reject });
+        ws.send(JSON.stringify({ id, method, params }));
+        setTimeout(() => { if (pending.has(id)) { pending.delete(id); reject(new Error('timeout ' + method)); } }, 20000);
+      });
+    },
+    close() { try { ws.close(); } catch (_) {} }
+  };
+}
+
+const getJson = async (p) => (await fetch(`http://127.0.0.1:${PORT}${p}`)).json();
+const putJson = async (p) => (await fetch(`http://127.0.0.1:${PORT}${p}`, { method: 'PUT' })).json();
+
+async function waitFor(fn, ms = 20000, every = 250) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    try { const v = await fn(); if (v) return v; } catch (_) {}
+    await sleep(every);
+  }
+  return null;
+}
+
+let chrome;
+try {
+  await new Promise((resolve) => server.listen(PAGE_PORT, '127.0.0.1', resolve));
+
+  chrome = spawn(CHROME, [
+    `--user-data-dir=${profile}`,
+    `--remote-debugging-port=${PORT}`,
+    '--enable-unsafe-extension-debugging',
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-sync',
+    'about:blank'
+  ], { stdio: 'ignore' });
+
+  const version = await waitFor(() => getJson('/json/version'), 30000);
+  check('chrome reachable over CDP', !!version, version ? version.Browser : 'no version');
+  if (!version) throw new Error('no CDP');
+
+  /* install unpacked through the browser endpoint */
+  const browser = await cdp(version.webSocketDebuggerUrl);
+  let extId = null;
+  try {
+    const loaded = await browser.send('Extensions.loadUnpacked', { path: extDir.replaceAll('/', BS) });
+    extId = loaded.id;
+  } catch (err) {
+    check('Extensions.loadUnpacked', false, err.message);
+  }
+  check('extension installed unpacked', !!extId, extId || 'not loaded');
+  if (!extId) throw new Error('extension did not load');
+
+  /* ---- service worker checks ---- */
+  const getSw = () => waitFor(async () => {
+    const list = await getJson('/json/list');
+    return list.find((t) => t.type === 'service_worker' && (t.url || '').includes('/background/sw.js')) || null;
+  }, 15000);
+
+  /* MV3 service workers suspend; every SW block reconnects and retries. */
+  const withSw = async (fn, label) => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const target = await getSw();
+      if (!target) { await sleep(1000); continue; }
+      try {
+        const sw = await cdp(target.webSocketDebuggerUrl);
+        await sw.send('Runtime.enable');
+        const out = await fn(sw);
+        sw.close();
+        return out;
+      } catch (err) {
+        if (attempt === 2) throw new Error(`${label}: ${err.message}`);
+        await sleep(1500);
+      }
+    }
+    throw new Error(`${label}: service worker unreachable`);
+  };
+
+  const swTarget = await getSw();
+  check('service worker running', !!swTarget);
+
+  if (swTarget) {
+    const evalSw = (expression) => withSw((sw) => sw.send('Runtime.evaluate', {
+      expression, awaitPromise: true, returnByValue: true
+    }).then((out) => {
+      if (out.exceptionDetails) throw new Error(out.exceptionDetails.exception && out.exceptionDetails.exception.description || out.exceptionDetails.text);
+      return out.result.value;
+    }), 'eval');
+
+    const state = JSON.parse(await evalSw(`(async () => {
+      for (let i = 0; i < 60; i++) {
+        const s = await VoidApi.getState();
+        if (s.identities.length) return JSON.stringify({ ids: s.identities.length, active: s.activeIdentityId, blockAds: s.settings.blockAds });
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      const s = await VoidApi.getState();
+      return JSON.stringify({ ids: s.identities.length, active: s.activeIdentityId, blockAds: s.settings.blockAds });
+    })()`));
+    check('booted with default identity', state.ids >= 1, JSON.stringify(state));
+    check('blocking on by default', state.blockAds === true);
+
+    const rulesets = JSON.parse(await evalSw(`chrome.declarativeNetRequest.getEnabledRulesets().then((r) => JSON.stringify(r))`));
+    check('static ruleset enabled', rulesets.includes('void-ads'), JSON.stringify(rulesets));
+
+    const staticRules = JSON.parse(await evalSw(`chrome.declarativeNetRequest.getAvailableStaticRuleCount().then((n) => JSON.stringify(n))`).catch(() => 'null'));
+    check('static rule budget reported', typeof staticRules === 'number', 'remaining ' + staticRules);
+
+    const flow = JSON.parse(await evalSw(`(async () => {
+      const seeded = await chrome.cookies.getAll({});
+      if (!seeded.some((c) => c.name === 'va_probe')) {
+        await chrome.cookies.set({ url: 'https://probe.example.com/', name: 'va_probe', value: 'one' });
+      }
+      const base = (await VoidApi.getState()).identities;
+      const made = await VoidIdentity.createIdentity('E2E Probe', 'blue');
+      const first = await VoidIdentity.switchTo(made.id, {});
+      const cleared = (await chrome.cookies.getAll({})).filter((c) => c.name === 'va_probe').length;
+      const back = await VoidIdentity.switchTo(base[0].id, {});
+      const restored = (await chrome.cookies.getAll({})).filter((c) => c.name === 'va_probe').length;
+      return JSON.stringify({ mode: first.mode, cleared, restored, restoreCount: back.restored });
+    })()`));
+    check('identity switch uses cookie-jar mode', flow.mode === 'cookiejar', JSON.stringify(flow));
+    check('previous identity cookies cleared', flow.cleared === 0, 'left ' + flow.cleared);
+    check('own cookies restored on return', flow.restored === 1, 'restored ' + flow.restored);
+
+    /* allowlist round trip through the real DNR API */
+    const allow = JSON.parse(await evalSw(`(async () => {
+      await VoidBlocker.addAllow('probe-allowed.example');
+      const rules = await chrome.declarativeNetRequest.getDynamicRules();
+      const hit = rules.find((r) => (r.condition.requestDomains || []).includes('probe-allowed.example'));
+      await VoidBlocker.removeAllow('probe-allowed.example');
+      const after = (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => (r.condition.requestDomains || []).includes('probe-allowed.example')).length;
+      return JSON.stringify({ created: !!hit, priority: hit && hit.priority, remaining: after });
+    })()`));
+    check('allowlist creates an allow rule', allow.created === true, JSON.stringify(allow));
+    check('allowlist removal cleans up', allow.remaining === 0);
+
+    /* popup render */
+    const popupTarget = await putJson(`/json/new?chrome-extension://${extId}/popup/popup.html`);
+    const popup = await cdp(popupTarget.webSocketDebuggerUrl);
+    await popup.send('Runtime.enable');
+    await sleep(1500);
+    const rows = JSON.parse((await popup.send('Runtime.evaluate', {
+      expression: `JSON.stringify({ rows: document.querySelectorAll('.row-item').length, mode: document.getElementById('mode') && document.getElementById('mode').textContent, hasAdd: !!document.getElementById('create-form') })`,
+      returnByValue: true
+    })).result.value || '{}');
+    check('popup renders identities', rows.rows >= 1, JSON.stringify(rows));
+    check('popup shows the mode', !!rows.mode && rows.mode.length > 0, rows.mode || '');
+    popup.close();
+  }
+
+  /* ---- network blocking ---- */
+  const pageTarget = await putJson('/json/new?about:blank');
+  const page = await cdp(pageTarget.webSocketDebuggerUrl);
+  await page.send('Network.enable');
+  await page.send('Page.enable');
+  await page.send('Runtime.enable');
+  await page.send('Page.navigate', { url: `http://127.0.0.1:${PAGE_PORT}/probe` });
+  await sleep(6000);
+
+  const idToUrl = new Map();
+  for (const event of page.events) {
+    if (event.method === 'Network.requestWillBeSent') idToUrl.set(event.params.requestId, event.params.request.url);
+  }
+  const blockedUrls = page.events
+    .filter((e) => e.method === 'Network.loadingFailed' && /ERR_BLOCKED_BY_CLIENT/.test(e.params.errorText || ''))
+    .map((e) => idToUrl.get(e.params.requestId))
+    .filter(Boolean);
+  const adHosts = /doubleclick|googlesyndication|google-analytics|criteo/;
+  const blockedAds = blockedUrls.filter((u) => adHosts.test(u));
+  const blockedControl = blockedUrls.filter((u) => /example\.com\/control\.png/.test(u));
+  const attempted = [...idToUrl.values()].filter((u) => adHosts.test(u)).length;
+
+  check('ad requests blocked by DNR', blockedAds.length >= 2,
+    `${blockedAds.length}/${attempted} blocked → ${[...new Set(blockedAds.map((u) => new URL(u).host))].join(', ') || 'none'}`);
+  check('control request untouched', blockedControl.length === 0);
+
+  const cosmetic = JSON.parse((await page.send('Runtime.evaluate', {
+    expression: `JSON.stringify({ style: !!document.getElementById('void-ads-cosmetic'), hidden: (() => { const el = document.getElementById('adblock-probe'); return el ? getComputedStyle(el).display === 'none' : null; })() })`,
+    returnByValue: true
+  })).result.value || '{}');
+  check('cosmetic CSS present', cosmetic.style === true, JSON.stringify(cosmetic));
+  check('ad container hidden by cosmetic CSS', cosmetic.hidden === true);
+
+  /* element picker: right-click an element, ask the extension to hide it */
+  const pickerBefore = JSON.parse((await page.send('Runtime.evaluate', {
+    expression: `(() => { const el = document.getElementById('picker-target'); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); return JSON.stringify({ display: getComputedStyle(el).display }); })()`,
+    returnByValue: true
+  })).result.value || '{}');
+  check('picker target starts visible', pickerBefore.display !== 'none', JSON.stringify(pickerBefore));
+
+  const swTarget2 = await getSw();
+  if (swTarget2) {
+    const sw2 = await cdp(swTarget2.webSocketDebuggerUrl);
+    await sw2.send('Runtime.enable');
+    const hideResult = await sw2.send('Runtime.evaluate', {
+      expression: `(async () => {
+        const tabs = await chrome.tabs.query({ url: 'http://127.0.0.1:8899/*' });
+        if (!tabs.length) return JSON.stringify({ ok: false, reason: 'no tab' });
+        return JSON.stringify(await chrome.tabs.sendMessage(tabs[0].id, { type: 'va:hide-element' }));
+      })()`,
+      awaitPromise: true,
+      returnByValue: true
+    });
+    const hid = JSON.parse(hideResult.result.value || '{}');
+    check('element picker returned a selector', hid.ok === true, JSON.stringify(hid));
+    await sleep(500);
+    const pickerAfter = JSON.parse((await page.send('Runtime.evaluate', {
+      expression: `(() => { const el = document.getElementById('picker-target'); return JSON.stringify({ display: getComputedStyle(el).display, host: location.hostname }); })()`,
+      returnByValue: true
+    })).result.value || '{}');
+    check('picked element is now hidden', pickerAfter.display === 'none', JSON.stringify(pickerAfter));
+    sw2.close();
+  }
+  page.close();
+} catch (err) {
+  console.log('ERROR ' + (err && err.message ? err.message : err));
+  results.push({ name: 'harness', ok: false });
+} finally {
+  try { server.close(); } catch (_) {}
+  if (chrome) { try { chrome.kill(); } catch (_) {} }
+  await sleep(1000);
+  try { fs.rmSync(profile, { recursive: true, force: true }); } catch (_) {}
+  const failed = results.filter((r) => !r.ok).length;
+  console.log(failed ? `\nE2E: ${failed} FAILED of ${results.length}` : `\nE2E: OK — ${results.length} checks`);
+  process.exitCode = failed ? 1 : 0;
+}

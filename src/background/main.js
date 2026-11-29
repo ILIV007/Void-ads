@@ -19,11 +19,12 @@
       await I.createIdentity('Main', 'toolbar');
     }
     await I.badge();
-    if (api.alarms) {
-      await api.alarms.create('va-autosave', { periodInMinutes: 5 });
-    }
     console.info('[void] booted', (await getState()).identities.length, 'identities');
   }
+
+  /* Boot is async; any handler that races it gets an empty state. Everything
+     downstream awaits this one promise instead of scheduling on luck. */
+  const ready = boot();
 
   const handlers = {
     [M.STATE]: async () => {
@@ -61,7 +62,8 @@
   api.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const handler = message && handlers[message.type];
     if (!handler) return false;
-    Promise.resolve(handler(message.payload || {}))
+    ready
+      .then(() => handler(message.payload || {}))
       .then((data) => sendResponse({ ok: true, data }))
       .catch((err) => sendResponse({ ok: false, error: String(err && err.message || err) }));
     return true;
@@ -78,16 +80,11 @@
   api.contextMenus.onClicked.addListener(async (info) => {
     if (info.menuItemId === 'va-copy') await X.copyFromPage(info.tabId || null);
     if (info.menuItemId === 'va-paste') await X.pasteIntoPage(info.tabId || null);
+    if (info.menuItemId === 'va-hide' && info.tabId) {
+      try { await api.tabs.sendMessage(info.tabId, { type: 'va:hide-element' }); } catch (_) { /* restricted page */ }
+    }
   });
-
-  if (api.alarms) {
-    api.alarms.onAlarm.addListener(async (alarm) => {
-      if (alarm.name === 'va-autosave') await I.saveActiveJar();
-    });
-  }
 
   api.runtime.onInstalled.addListener(boot);
   api.runtime.onStartup && api.runtime.onStartup.addListener(boot);
-
-  boot();
 })();

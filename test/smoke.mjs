@@ -11,6 +11,7 @@ const cookies = [];
 const dynamicRules = [];
 let enabledRulesets = [];
 const calls = [];
+const canary = { removes: [], sets: [] };
 
 const cbify = (fn) => (...args) => {
   const cb = typeof args[args.length - 1] === 'function' ? args.pop() : null;
@@ -35,15 +36,28 @@ const chrome = {
   },
   cookies: {
     getAll: cbify(() => cookies.map((c) => ({ ...c }))),
-    remove: cbify((url, detail) => {
-      const i = cookies.findIndex((c) => (detail && c.name === detail.name) && url.includes(c.domain.replace(/^\./, '')));
+    remove: cbify((details) => {
+      /* Chrome's signature is a single object. The mock enforces it so a wrong
+         call site fails here instead of silently passing and shipping. */
+      if (!details || typeof details !== 'object') throw new Error('cookies.remove expects one object');
+      canary.removes.push(details);
+      const host = String(details.url || '').replace(/^https?:\/\//, '').split('/')[0];
+      const i = cookies.findIndex((c) => c.name === details.name && (c.domain.replace(/^\./, '') === host || c.domain === details.domain));
       if (i >= 0) cookies.splice(i, 1);
-      return true;
+      return { name: details.name };
     }),
     set: cbify((detail) => {
-      const domain = new URL(detail.url).hostname;
-      cookies.push({ name: detail.name, value: detail.value, domain, path: detail.path, secure: detail.secure, httpOnly: detail.httpOnly });
-      return { ...detail };
+      if (!detail || typeof detail !== 'object' || !detail.url) throw new Error('cookies.set expects a detail object with url');
+      if (detail.expirationDate && detail.expirationDate < Date.now() / 1000) {
+        throw new Error('refusing to set an already-expired cookie');
+      }
+      canary.sets.push(detail);
+      const host = new URL(detail.url).hostname;
+      const domain = detail.domain || host;
+      const existing = cookies.findIndex((c) => c.name === detail.name && c.domain === domain && c.path === detail.path);
+      const row = { name: detail.name, value: detail.value, domain, path: detail.path, secure: detail.secure, httpOnly: detail.httpOnly, hostOnly: !detail.domain };
+      if (existing >= 0) cookies[existing] = row; else cookies.push(row);
+      return row;
     })
   },
   declarativeNetRequest: {
@@ -124,8 +138,26 @@ const status = await run('status', () => VoidBlocker.status());
 assert('status reports blockAds', status.blockAds === true);
 assert('status counts dynamic rules', status.dynamicRuleCount === 1, `got ${status.dynamicRuleCount}`);
 
-const rules_json = JSON.parse(fs.readFileSync(path.join(root, 'rules/void-ads.json'), 'utf8'));
-const ids = rules_json.map((r) => r.id);
+/* regression: the wrong cookies.remove signature (url, detail) made the clear step a
+   silent no-op, which leaked identity A's cookies into identity B. */
+assert('cookies.remove received an object', canary.removes.length > 0 && canary.removes.every((r) => r && typeof r === 'object' && r.url), `${canary.removes.length} calls`);
+
+/* regression: domain cookies must keep subdomain scope on restore */
+cookies.length = 0;
+const applied = await run('apply domain jar', () => VoidIdentity.applyJar([
+  { name: 'd', value: '1', domain: '.example.com', path: '/', secure: true, httpOnly: false, hostOnly: false }
+]));
+assert('domain cookie restored with its scope', cookies.some((c) => c.name === 'd' && c.domain === '.example.com' && c.hostOnly === false), JSON.stringify(cookies));
+assert('set() carried the domain field', canary.sets.some((s) => s.name === 'd' && s.domain === '.example.com'));
+assert('applyJar reports counts', applied && applied.restored === 1, JSON.stringify(applied));
+
+/* regression: an expired cookie must be skipped, not restored (set() would delete) */
+const expiredRun = await run('apply expired jar', () => VoidIdentity.applyJar([
+  { name: 'e', value: '1', domain: 'example.com', path: '/', expirationDate: 1000 }
+]));
+assert('expired cookie skipped', expiredRun && expiredRun.expired === 1 && !cookies.some((c) => c.name === 'e'), JSON.stringify(expiredRun));
+
+const rules_json = JSON.parse(fs.readFileSync(path.join(root, 'rules/void-ads.json'), 'utf8'));const ids = rules_json.map((r) => r.id);
 assert('ruleset ids unique', new Set(ids).size === ids.length);
 assert('ruleset ids start at 1 and contiguous', ids[0] === 1 && ids[ids.length - 1] === ids.length);
 assert('ruleset under 30000 cap', rules_json.length < 30000, String(rules_json.length));

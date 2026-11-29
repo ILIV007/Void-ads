@@ -80,11 +80,15 @@
   }
 
   function installMenus() {
-    try {
-      api.contextMenus.removeAll();
-      api.contextMenus.create({ id: 'va-copy', title: 'Void Ads: copy with this identity', contexts: ['selection'] });
-      api.contextMenus.create({ id: 'va-paste', title: 'Void Ads: paste remembered text', contexts: ['editable'] });
-    } catch (_) { /* already created */ }
+    const items = [
+      { id: 'va-copy', title: 'Void Ads: copy with this identity', contexts: ['selection'] },
+      { id: 'va-paste', title: 'Void Ads: paste remembered text', contexts: ['editable'] },
+      { id: 'va-hide', title: 'Void Ads: hide this element on this site', contexts: ['all'] }
+    ];
+    for (const item of items) {
+      /* create() throws on a duplicate id; menus survive SW restarts, so no removeAll(). */
+      try { api.contextMenus.create(item); } catch (_) {}
+    }
   }
 
   globalThis.VoidBridge = { copyFromPage, pasteIntoPage, installMenus, activeTab };

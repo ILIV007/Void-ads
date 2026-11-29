@@ -4,7 +4,7 @@
    Borrowed from AdsPower Assistant: cookie read/write for profile switching. */
 (function () {
   const { api, hasContainers, getState, setState, uid } = globalThis.VoidApi;
-  const FIELDS = ['name', 'value', 'domain', 'path', 'secure', 'httpOnly', 'sameSite', 'expirationDate', 'hostOnly'];
+  const FIELDS = ['name', 'value', 'domain', 'path', 'secure', 'httpOnly', 'sameSite', 'expirationDate', 'hostOnly', 'storeId', 'partitionKey'];
   const COLORS = { toolbar: '#8E8E93', blue: '#3B82F6', turquoise: '#06B6D4', green: '#22C55E', yellow: '#EAB308', orange: '#F97316', red: '#EF4444', pink: '#EC4899', purple: '#A855F7' };
 
   const cookieUrl = (c) => `${c.secure ? 'https' : 'http'}://${String(c.domain || '').replace(/^\./, '')}${c.path || '/'}`;
@@ -22,18 +22,32 @@
     const wanted = new Set(jar.map((c) => c.domain));
     const clear = scope && scope.size ? scope : wanted;
     const current = await api.cookies.getAll({});
+    let removed = 0;
     for (const c of current) {
       if (!clear.has(c.domain)) continue;
-      try { await api.cookies.remove(cookieUrl(c), { name: c.name }); } catch (_) { /* host-only mismatch */ }
+      /* Chrome takes ONE object. Passing (url, detail) silently throws and the
+         whole clear step becomes a no-op, which leaks the previous identity. */
+      const detail = { url: cookieUrl(c), name: c.name };
+      if (c.storeId) detail.storeId = c.storeId;
+      if (c.partitionKey) detail.partitionKey = c.partitionKey;
+      try { await api.cookies.remove(detail); removed++; } catch (_) { /* host-only / partitioned mismatch */ }
     }
-    let restored = 0, failed = 0;
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    let restored = 0, failed = 0, expired = 0;
     for (const c of jar) {
+      /* Setting a cookie whose expirationDate is already past DELETES it. */
+      if (c.expirationDate && c.expirationDate < nowSeconds) { expired++; continue; }
       const detail = { url: cookieUrl(c), name: c.name, value: c.value, path: c.path || '/', secure: !!c.secure, httpOnly: !!c.httpOnly };
+      /* Omitting domain turns a .example.com cookie into a host-only one and
+         silently loses every subdomain scope. */
+      if (!c.hostOnly && c.domain) detail.domain = c.domain;
       if (c.expirationDate) detail.expirationDate = c.expirationDate;
+      if (c.storeId) detail.storeId = c.storeId;
+      if (c.partitionKey) detail.partitionKey = c.partitionKey;
       if (['no_restriction', 'lax', 'strict', 'unspecified'].includes(c.sameSite)) detail.sameSite = c.sameSite;
       try { await api.cookies.set(detail); restored++; } catch (_) { failed++; }
     }
-    return { restored, failed };
+    return { restored, failed, removed, expired };
   }
 
   async function ensureContainer(name) {
@@ -125,7 +139,10 @@
     const st = await getState();
     const idx = st.identities.findIndex((i) => i.id === st.activeIdentityId);
     if (idx < 0 || (hasContainers && st.settings.useContainers)) return null;
-    st.identities[idx].jar = await captureJar();
+    const jar = await captureJar();
+    /* Never overwrite a good snapshot with an empty browser. */
+    if (!jar.length && (st.identities[idx].jar || []).length) return 0;
+    st.identities[idx].jar = jar;
     st.identities[idx].savedAt = Date.now();
     await setState({ identities: st.identities });
     return st.identities[idx].jar.length;

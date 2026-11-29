@@ -11,7 +11,7 @@ const base = {
   manifest_version: 3,
   permissions: [
     'storage', 'cookies', 'scripting', 'activeTab', 'tabs',
-    'declarativeNetRequest', 'contextMenus', 'alarms', 'unlimitedStorage'
+    'declarativeNetRequest', 'contextMenus'
   ],
   host_permissions: ['<all_urls>'],
   content_scripts: [

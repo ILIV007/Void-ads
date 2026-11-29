@@ -1,30 +1,18 @@
 /* Cosmetic layer + element picker.
-   Ghostery splits cosmetic work in two: ISOLATED-world CSS (element hiding) and MAIN-world
-   patching for anti-adblock circumvention. Void Ads ships only the CSS half, plus a picker —
-   the MAIN-world half breaks sites and needs a curated list we do not have.
+   v0.2: selectors are compiled at BUILD TIME by scripts/build-filters.mjs
+   (the @ghostery/adblocker engine runs in the build, not in the extension).
+   This file applies the compiled selectors and the user's own per-host picks.
 
-   v0.2 additions here: right-click "hide this element on this site", persisted per host. */
+   Ghostery splits cosmetic work in two: ISOLATED-world CSS (element hiding)
+   and MAIN-world patching for anti-adblock circumvention. Void Ads ships only
+   the CSS half — the MAIN-world half breaks sites and needs a curated list. */
 (function () {
   const { api, getState } = globalThis.VoidApi;
   const STYLE_ID = 'void-ads-cosmetic';
   const HIDDEN_ID = 'void-ads-hidden';
+  const COMPILED = globalThis.VoidCosmetics || { generic: [], map: {} };
 
-  const BASE_CSS = `
-    .adsbygoogle, ins.adsbygoogle,
-    [id^="google_ads_iframe"], [id^="div-gpt-ad"], [id*="google_ads"],
-    [class*="advertisement"], [id*="advertisement"],
-    [data-ad-slot], [data-ad-unit], [data-google-query-id],
-    iframe[src*="doubleclick.net"], iframe[src*="googlesyndication.com"],
-    [class*="sponsored-content"], [class*="native-ad"],
-    [id^="taboola"], [class*="taboola"], [id^="outbrain"], [class*="outbrain"],
-    [class*="ad-slot"], [class*="ad-banner"], [class*="ads-container"],
-    .ad-placeholder, .ad-wrapper, .ad-container, .ad-unit,
-    #ad_top, #ad-right, #ad_left, #banner-ad, .banner-ads {
-      display: none !important;
-    }
-  `;
-
-  const ensureStyle = (id) => {
+  function ensureStyle(id) {
     let node = document.getElementById(id);
     if (!node) {
       node = document.createElement('style');
@@ -32,10 +20,25 @@
       (document.head || document.documentElement).appendChild(node);
     }
     return node;
-  };
+  }
+
+  /* Collect the selectors that apply to THIS page: generic + domain-specific. */
+  function selectorsForHost(hostname) {
+    const out = [...COMPILED.generic];
+    const parts = hostname.split('.');
+    /* example.co.uk -> example.co.uk, co.uk, and every parent suffix */
+    for (let i = 0; i < parts.length - 1; i++) {
+      const domain = parts.slice(i).join('.');
+      const list = COMPILED.map[domain];
+      if (list) out.push(...list);
+    }
+    return out;
+  }
 
   function paint() {
-    ensureStyle(STYLE_ID).textContent = BASE_CSS;
+    const selectors = selectorsForHost(location.hostname);
+    if (!selectors.length) return;
+    ensureStyle(STYLE_ID).textContent = selectors.map((s) => `${s}{display:none!important}`).join('\n');
   }
 
   function clear() {

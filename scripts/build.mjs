@@ -17,7 +17,7 @@ const base = {
   content_scripts: [
     {
       matches: ['<all_urls>'],
-      js: ['shared/api.js', 'shared/messages.js', 'content/cosmetic.js'],
+      js: ['shared/api.js', 'shared/messages.js', 'content/generated-cosmetics.js', 'content/cosmetic.js'],
       run_at: 'document_start',
       all_frames: true,
       match_about_blank: true

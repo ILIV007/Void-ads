@@ -1,39 +1,116 @@
 # Void Ads
 
-Advert-blocking + identity isolation, combined from two extensions the user runs:
-Ghostery (blocking engine architecture) and AdsPower Assistant (session/identity control).
+**Ad blocking + identity isolation, in one lightweight extension.**
 
-## What is honestly borrowed
+Void Ads combines the two extensions its author actually ran: Ghostery's
+blocking architecture and AdsPower's session-control plane — then removes
+everything the WebExtension surface cannot honestly do.
 
-**From Ghostery (REA evidence, 1240 files / 1199 JS modules):**
-- filter syntax -> DNR conversion path (`@adguard/dnr-converter`, `@ghostery/urlfilter2dnr`)
-- static ruleset partitioning + `updateEnabledRulesets` management
-- cosmetic filtering as injected CSS (ISOLATED world) + MAIN-world patching for anti-circumvention
-- the engine packages are MPL-2.0 (`@ghostery/adblocker*`) so they may be used as dependencies
+- **Chrome 116+** (MV3 service worker) and **Firefox 128+** (MV3 event page)
+- **~114 KB** installed, 38 KB of JS, 17 files
+- No account, no server, no telemetry, no remote code
 
-**From AdsPower Assistant (REA evidence, 5 modules / 459 functions):**
-- the `commands` -> clipboard-bridge pattern (Ctrl+Shift+4 / Ctrl+Shift+5)
-- cookie-jar read/write for profile switches (`chrome.cookies`)
-- `match_origin_as_fallback` on the document_start content script
+## Install
 
-**NOT borrowed, because it does not exist in the extension:** AdsPower's fingerprint
-spoofing lives in the AdsPower Chromium build, not in its extension. No extension can
-replicate canvas/WebGL/timezone spoofing reliably from the WebExtension surface.
-Void Ads therefore isolates *sessions* (cookies, and real containers on Firefox),
-not fingerprints. This is stated in the UI.
+```bash
+npm install          # once — pulls the build-time filter engine
+node scripts/build-filters.mjs   # compile filter lists -> DNR rules + cosmetics
+node scripts/build.mjs           # emit dist/chrome and dist/firefox
+```
 
-## Build
+- **Chrome**: `chrome://extensions` → Developer mode → Load unpacked → `dist/chrome`
+- **Firefox**: `about:debugging` → This Firefox → Load Temporary Add-on → `dist/firefox/manifest.json`
 
-    node scripts/build.mjs
+## What it does
 
-Then load `dist/chrome` (chrome://extensions -> Load unpacked) or
-`dist/firefox` (about:debugging -> Load Temporary Add-on -> manifest.json).
+### Blocking (from Ghostery's architecture)
 
-## Layout
+| Layer | Mechanism |
+|---|---|
+| Network | `declarativeNetRequest` static ruleset — 104 rules compiled from adblock filter syntax |
+| Cosmetic | Compiled CSS selectors injected at `document_start` (generic + per-domain) |
+| Allowlist | Dynamic `allow` rules (priority 10) per site |
+| Element picker | Right-click → "hide this element on this site", persisted per host |
 
-    rules/void-ads.json        static DNR ruleset (blocking core)
-    src/shared/                cross-browser api wrapper, message protocol, theme
-    src/background/            service worker: blocker, identities, bridge
-    src/content/cosmetic.js    cosmetic CSS + clipboard bridge helper
-    src/popup/                 toolbar panel
-    src/options/               identity manager
+The `@ghostery/adblocker` engine (MPL-2.0) runs **at build time**, not in the
+extension: `scripts/build-filters.mjs` parses filter lists and emits DNR rules
+plus a cosmetic selector map. The shipped extension carries only the compiled
+output. This is why Void Ads is ~114 KB while Ghostery ships ~12 MB of JS.
+
+### Identity isolation (from AdsPower's extension)
+
+| Browser | Mechanism |
+|---|---|
+| Firefox | Real `contextualIdentities` containers — non-destructive, multiple identities live at once |
+| Chrome | Cookie-jar swap — capture, clear, restore per identity |
+
+Plus: per-identity clipboard slots (Ctrl+Shift+4 copy / Ctrl+Shift+5 paste /
+Ctrl+Shift+3 cycle identity), badge showing the active identity, and a
+settings page with JSON export/import.
+
+## What it deliberately does NOT do
+
+| Capability | Why not |
+|---|---|
+| Fingerprint spoofing | Lives in AdsPower's Chromium build, not its extension. REA analysis of the shipped artifact confirmed this. No WebExtension can do it reliably. |
+| Per-tab proxy | No per-tab proxy API on Chrome; global override on Firefox. Store-rejection magnet. |
+| Anti-adblock circumvention (MAIN world) | Breaks sites without a curated scriptlet list. Deferred. |
+| Remote filter-list updates | v0.2 lists are compiled at build time. Runtime list fetching is a planned v0.3 feature with a pinned checksum. |
+
+## Architecture
+
+```
+scripts/
+  build-filters.mjs    build-time engine: filter syntax -> DNR + cosmetics
+  build.mjs            emits dist/chrome and dist/firefox from src/
+src/
+  shared/
+    api.js             cross-browser chrome.*/browser.* wrapper
+    messages.js        typed message protocol
+    theme.css          design tokens (from the author's "Smoke" Firefox theme)
+  background/
+    sw.js              Chrome MV3 service worker entry (importScripts)
+    main.js            router + boot (single ready promise)
+    identities.js      cookie-jar / container switching
+    blocker.js         DNR ruleset + allowlist management
+    bridge.js          clipboard commands + context menus
+  content/
+    generated-cosmetics.js  compiled selector map (auto-generated)
+    cosmetic.js        applies selectors + element picker
+  popup/               toolbar panel
+  options/             identity manager + allowlist + export/import
+rules/
+  void-ads.json        compiled DNR ruleset
+test/
+  smoke.mjs            27-case logic test (mocked API, no browser)
+  chrome-e2e.mjs       21-check end-to-end test (real Chrome 158 via CDP)
+docs/
+  rea-findings.md      REA evidence from the two source extensions
+  feature-parity.md    honest parity matrix vs AdsPower + Ghostery
+```
+
+## Tests
+
+```bash
+node test/smoke.mjs         # logic, no browser needed
+node test/chrome-e2e.mjs    # real Chrome via CDP (auto-installs the extension)
+```
+
+The e2e suite uses `Extensions.loadUnpacked` over CDP (`--load-extension` was
+removed in Chrome 158) and verifies: extension load, service worker boot, DNR
+ruleset activation, real network blocking (4/4 ad requests blocked, control
+untouched), cosmetic CSS injection, element picker, identity switching with
+cookie clear/restore, and popup rendering.
+
+## License
+
+MIT. The build-time dependency `@ghostery/adblocker` is MPL-2.0 (Ghostery).
+No code from AdsPower, SandVPN, or any closed-source extension is included.
+
+## Credits
+
+- [Ghostery](https://github.com/ghostery/ghostery-extension) — blocking
+  architecture and the `@ghostery/adblocker` engine (MPL-2.0)
+- AdsPower Assistant — the session/clipboard control-plane pattern
+  (architecture only; the shipped extension is closed-source)
+- The "Smoke" Firefox theme — the design tokens

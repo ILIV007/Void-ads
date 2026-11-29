@@ -1,0 +1,17 @@
+{
+  "name": "void-ads",
+  "version": "0.2.0",
+  "description": "Ad blocking + identity isolation, in one lightweight browser extension",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-filters.mjs && node scripts/build.mjs",
+    "build:filters": "node scripts/build-filters.mjs",
+    "build:ext": "node scripts/build.mjs",
+    "test": "node test/smoke.mjs",
+    "test:e2e": "node test/chrome-e2e.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@ghostery/adblocker": "^2.20.3"
+  }
+}

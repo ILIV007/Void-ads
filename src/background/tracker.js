@@ -1,0 +1,41 @@
+/* Per-tab blocking stats, read straight from Chrome's own DNR match log.
+   No webRequest observer, no extra host access, no background traffic log:
+   getMatchedRules() is a read-only query over rules Chrome already applied.
+
+   Firefox MV3 does not implement getMatchedRules, so the UI hides the panel
+   there rather than showing a made-up number. */
+(function () {
+  const { api } = globalThis.VoidApi;
+  const DNR = api.declarativeNetRequest;
+
+  async function countForTab(tabId) {
+    if (!DNR || !DNR.getMatchedRules) return { supported: false, count: 0, domains: [] };
+    try {
+      const result = await DNR.getMatchedRules({
+        tabId: Number(tabId),
+        minTimeStamp: Date.now() - (24 * 60 * 60 * 1000)
+      });
+      const info = (result && result.rulesMatchedInfo) || [];
+      /* Static blocking rules use ids 1..9999. Dynamic allow rules start at
+         10000, so they must not be counted as blocked requests. */
+      const blocked = info.filter((entry) => {
+        const rule = entry.rule || {};
+        const id = Number(rule.ruleId != null ? rule.ruleId : entry.ruleId);
+        return Number.isFinite(id) && id > 0 && id < 10000;
+      });
+      const domains = [];
+      for (const entry of blocked) {
+        const url = entry.requestUrl || (entry.request && entry.request.url) || '';
+        try {
+          const host = new URL(url).hostname;
+          if (host && !domains.includes(host)) domains.push(host);
+        } catch (_) { /* opaque URL */ }
+      }
+      return { supported: true, count: blocked.length, domains: domains.slice(0, 5) };
+    } catch (_) {
+      return { supported: false, count: 0, domains: [] };
+    }
+  }
+
+  globalThis.VoidTracker = { countForTab };
+})();

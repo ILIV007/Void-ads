@@ -1,7 +1,7 @@
 {
   "name": "void-ads",
-  "version": "0.2.0",
-  "description": "Ad blocking + identity isolation, in one lightweight browser extension",
+  "version": "0.3.0",
+  "description": "Ad blocking, consent rejection and identity isolation in one lightweight browser extension",
   "type": "module",
   "scripts": {
     "build": "node scripts/build-filters.mjs && node scripts/build.mjs",

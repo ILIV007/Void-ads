@@ -9,6 +9,7 @@
     TOGGLE: 'va:toggle',
     ALLOW_ADD: 'va:allow-add',
     ALLOW_REMOVE: 'va:allow-remove',
-    STATUS: 'va:status'
+    STATUS: 'va:status',
+    STATS: 'va:stats'
   };
 })();

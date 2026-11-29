@@ -5,5 +5,6 @@ importScripts(
   'identities.js',
   'blocker.js',
   'bridge.js',
+  'tracker.js',
   'main.js'
 );

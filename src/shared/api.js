@@ -36,7 +36,10 @@
     activeIdentityId: null,
     allowlist: [],
     scratch: {},
-    settings: { blockAds: true, cosmetic: true, useContainers: true, bridge: true }
+    settings: {
+      blockAds: true, cosmetic: true, useContainers: true, bridge: true,
+      autoconsent: true, scriptlets: true
+    }
   };
 
   async function getState() {

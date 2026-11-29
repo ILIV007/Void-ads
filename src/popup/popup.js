@@ -74,6 +74,8 @@
     $('toggle-block').checked = !!state.settings.blockAds;
     $('toggle-cosmetic').checked = !!state.settings.cosmetic;
     $('toggle-bridge').checked = !!state.settings.bridge;
+    $('toggle-autoconsent').checked = !!state.settings.autoconsent;
+    $('toggle-scriptlets').checked = !!state.settings.scriptlets;
     $('block-state').textContent = state.settings.blockAds ? 'on' : 'off';
     $('cosmetic-state').textContent = state.settings.cosmetic ? 'on' : 'off';
     if (state.canContainers) {
@@ -85,10 +87,23 @@
       : 'cookie-jar swap';
   }
 
+  async function renderStats() {
+    try {
+      const [tab] = await api.tabs.query({ active: true, lastFocusedWindow: true });
+      if (!tab || !tab.id) return;
+      const stats = await send(M.STATS, { tabId: tab.id });
+      if (!stats || !stats.supported) return;
+      $('stats-block').hidden = false;
+      $('blocked-count').textContent = String(stats.count || 0);
+      $('blocked-domains').textContent = (stats.domains || []).join(' · ');
+    } catch (_) { /* Firefox MV3 has no matched-rule query */ }
+  }
+
   async function load() {
     state = await send(M.STATE);
     renderIdentities();
     renderSwitches();
+    await renderStats();
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
@@ -109,6 +124,8 @@
       ['toggle-block', 'blockAds'],
       ['toggle-cosmetic', 'cosmetic'],
       ['toggle-bridge', 'bridge'],
+      ['toggle-autoconsent', 'autoconsent'],
+      ['toggle-scriptlets', 'scriptlets'],
       ['toggle-containers', 'useContainers']
     ]) {
       $(id).addEventListener('change', async (event) => {

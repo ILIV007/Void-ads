@@ -6,12 +6,14 @@ const src = path.join(root, 'src');
 
 const base = {
   name: 'Void Ads',
-  version: '0.1.0',
-  description: 'Blocks ads and switches isolated identities, without an anti-detect browser.',
+  version: '0.3.0',
+  description: 'Blocks ads, removes consent banners, and switches isolated identities.',
   manifest_version: 3,
+  /* activeTab was dropped: <all_urls> host access already covers the clipboard
+     bridge, so the extra grant bought nothing and widened the install prompt. */
   permissions: [
-    'storage', 'cookies', 'scripting', 'activeTab', 'tabs',
-    'declarativeNetRequest', 'contextMenus'
+    'storage', 'cookies', 'scripting', 'tabs',
+    'declarativeNetRequest', 'declarativeNetRequestFeedback', 'contextMenus'
   ],
   host_permissions: ['<all_urls>'],
   content_scripts: [
@@ -21,6 +23,17 @@ const base = {
       run_at: 'document_start',
       all_frames: true,
       match_about_blank: true
+    },
+    {
+      matches: ['<all_urls>'],
+      js: ['shared/api.js', 'shared/messages.js', 'content/autoconsent.js'],
+      run_at: 'document_start'
+    },
+    {
+      matches: ['<all_urls>'],
+      js: ['content/scriptlets.js'],
+      run_at: 'document_idle',
+      world: 'MAIN'
     }
   ],
   action: { default_popup: 'popup/popup.html', default_title: 'Void Ads' },
@@ -60,6 +73,7 @@ const firefox = {
       'background/identities.js',
       'background/blocker.js',
       'background/bridge.js',
+      'background/tracker.js',
       'background/main.js'
     ]
   },

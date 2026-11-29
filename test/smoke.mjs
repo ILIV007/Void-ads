@@ -9,6 +9,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const store = {};
 const cookies = [];
 const dynamicRules = [];
+const matchedRules = [];
 let enabledRulesets = [];
 const calls = [];
 const canary = { removes: [], sets: [] };
@@ -72,7 +73,10 @@ const chrome = {
         if (i >= 0) dynamicRules.splice(i, 1);
       }
       for (const rule of opt.addRules || []) dynamicRules.push(rule);
-    })
+    }),
+    getMatchedRules: cbify((opt) => ({
+      rulesMatchedInfo: matchedRules.filter((r) => r.tabId === opt.tabId)
+    }))
   },
   action: { setBadgeText: cbify((o) => calls.push(['badge', o])), setBadgeBackgroundColor: cbify(() => {}) },
   tabs: { create: cbify(() => ({ id: 1 })), query: cbify(() => [{ id: 1, url: 'https://example.com/x' }]) },
@@ -86,7 +90,7 @@ const sandbox = { chrome, console, URL, Math, Date, setTimeout, clearTimeout, Ev
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 
-for (const file of ['src/shared/api.js', 'src/shared/messages.js', 'src/background/identities.js', 'src/background/blocker.js']) {
+for (const file of ['src/shared/api.js', 'src/shared/messages.js', 'src/background/identities.js', 'src/background/blocker.js', 'src/background/tracker.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), sandbox, { filename: file });
 }
 
@@ -100,7 +104,11 @@ const run = async (label, fn) => {
   try { return await fn(); } catch (err) { console.log(`ERROR ${label}: ${err.message}`); process.exitCode = 1; return null; }
 };
 
-const { VoidApi, VoidIdentity, VoidBlocker } = sandbox;
+const { VoidApi, VoidIdentity, VoidBlocker, VoidTracker, VoidMsg } = sandbox;
+
+assert('new feature defaults are on',
+  VoidApi.DEFAULTS.settings.autoconsent === true && VoidApi.DEFAULTS.settings.scriptlets === true);
+assert('stats message type is registered', VoidMsg.STATS === 'va:stats');
 
 await run('create A', () => VoidIdentity.createIdentity('Work', 'blue'));
 await run('create B', () => VoidIdentity.createIdentity('Personal', 'green'));
@@ -162,5 +170,18 @@ assert('ruleset ids unique', new Set(ids).size === ids.length);
 assert('ruleset ids start at 1 and contiguous', ids[0] === 1 && ids[ids.length - 1] === ids.length);
 assert('ruleset under 30000 cap', rules_json.length < 30000, String(rules_json.length));
 assert('every rule has a condition and action', rules_json.every((r) => r.action && r.action.type === 'block' && r.condition.urlFilter));
+
+/* tracker stats: only static blocking rule ids count; dynamic allow rules must not */
+matchedRules.push(
+  { tabId: 1, rule: { ruleId: 12 }, requestUrl: 'https://doubleclick.net/a.gif' },
+  { tabId: 1, rule: { ruleId: 44 }, requestUrl: 'https://criteo.com/b.js' },
+  { tabId: 1, rule: { ruleId: 10000 }, requestUrl: 'https://allowed.example/x' },
+  { tabId: 2, rule: { ruleId: 7 }, requestUrl: 'https://other.example/y' }
+);
+const stats = await run('tracker stats', () => VoidTracker.countForTab(1));
+assert('stats counts only blocked rules', stats && stats.count === 2, JSON.stringify(stats));
+assert('stats lists blocked domains', stats && stats.domains.includes('doubleclick.net'), JSON.stringify(stats && stats.domains));
+const unsupported = await run('stats without tab', () => VoidTracker.countForTab(99));
+assert('stats scopes to the requested tab', unsupported && unsupported.count === 0, JSON.stringify(unsupported));
 
 console.log(process.exitCode ? '\nSMOKE: FAILED' : '\nSMOKE: OK');

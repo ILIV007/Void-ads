@@ -41,6 +41,8 @@ const PROBE = `<!doctype html><html><head><meta charset="utf-8"><title>void-ads 
 <img src="https://example.com/control.png" width="1" height="1" alt="control">
 <div class="adsbygoogle" id="adblock-probe" style="width:10px;height:10px;background:red">ad slot</div>
 <div id="picker-target" style="width:10px;height:10px;background:blue">visible element</div>
+<div id="cookie-banner"><p>We use cookies and privacy tools.</p><button id="reject-test" data-action="reject">Reject all</button></div>
+<div id="adblock-wall"><p>Please disable your adblock to continue reading this site.</p></div>
 </body></html>`;
 
 const server = http.createServer((req, res) => {
@@ -213,6 +215,10 @@ try {
     })).result.value || '{}');
     check('popup renders identities', rows.rows >= 1, JSON.stringify(rows));
     check('popup shows the mode', !!rows.mode && rows.mode.length > 0, rows.mode || '');
+    const popupStats = JSON.parse((await popup.send('Runtime.evaluate', {
+      expression: `JSON.stringify({ hasPanel: !!document.getElementById('stats-block'), hasConsentToggle: !!document.getElementById('toggle-autoconsent'), hasWallToggle: !!document.getElementById('toggle-scriptlets') })`,      returnByValue: true
+    })).result.value || '{}');
+    check('popup exposes v0.3 controls', popupStats.hasPanel && popupStats.hasConsentToggle && popupStats.hasWallToggle, JSON.stringify(popupStats));
     popup.close();
   }
 
@@ -241,6 +247,13 @@ try {
   check('ad requests blocked by DNR', blockedAds.length >= 2,
     `${blockedAds.length}/${attempted} blocked → ${[...new Set(blockedAds.map((u) => new URL(u).host))].join(', ') || 'none'}`);
   check('control request untouched', blockedControl.length === 0);
+
+  /* v0.3: MAIN-world scriptlet only removes an explicit adblock wall. */
+  const scriptlet = JSON.parse((await page.send('Runtime.evaluate', {
+    expression: `JSON.stringify({ marker: !!window.__voidAdsScriptlets, wallGone: !document.getElementById('adblock-wall') })`,    returnByValue: true
+  })).result.value || '{}');
+  check('MAIN-world scriptlet loaded', scriptlet.marker === true, JSON.stringify(scriptlet));
+  check('adblock wall removed by scriptlet', scriptlet.wallGone === true, JSON.stringify(scriptlet));
 
   const cosmetic = JSON.parse((await page.send('Runtime.evaluate', {
     expression: `JSON.stringify({ style: !!document.getElementById('void-ads-cosmetic'), hidden: (() => { const el = document.getElementById('adblock-probe'); return el ? getComputedStyle(el).display === 'none' : null; })() })`,
@@ -277,6 +290,18 @@ try {
       returnByValue: true
     })).result.value || '{}');
     check('picked element is now hidden', pickerAfter.display === 'none', JSON.stringify(pickerAfter));
+
+    const consent = JSON.parse(await sw2.send('Runtime.evaluate', {
+      expression: `(async () => { const s = await chrome.storage.local.get(['consentedHosts']); return JSON.stringify(s.consentedHosts || {}); })()`,
+      awaitPromise: true, returnByValue: true
+    }).then((out) => out.result.value || '{}'));
+    check('cookie banner was rejected once per host', Object.keys(consent).includes('127.0.0.1'), JSON.stringify(consent));
+
+    const stats = JSON.parse(await sw2.send('Runtime.evaluate', {
+      expression: `(async () => { const tabs = await chrome.tabs.query({ url: 'http://127.0.0.1:8899/*' }); return JSON.stringify(await VoidTracker.countForTab(tabs[0].id)); })()`,
+      awaitPromise: true, returnByValue: true
+    }).then((out) => out.result.value || '{}'));
+    check('tracker stats API answers', typeof stats.supported === 'boolean' && typeof stats.count === 'number', JSON.stringify(stats));
     sw2.close();
   }
   page.close();

@@ -1,13 +1,13 @@
 # Void Ads
 
-**Ad blocking + identity isolation, in one lightweight extension.**
+**Ad blocking, consent rejection and identity isolation, in one lightweight extension.**
 
 Void Ads combines the two extensions its author actually ran: Ghostery's
 blocking architecture and AdsPower's session-control plane — then removes
 everything the WebExtension surface cannot honestly do.
 
 - **Chrome 116+** (MV3 service worker) and **Firefox 128+** (MV3 event page)
-- **~114 KB** installed, 38 KB of JS, 17 files
+- **~134 KB** installed, 46 KB of JS, 20 files
 - No account, no server, no telemetry, no remote code
 
 ## Install
@@ -31,11 +31,17 @@ node scripts/build.mjs           # emit dist/chrome and dist/firefox
 | Cosmetic | Compiled CSS selectors injected at `document_start` (generic + per-domain) |
 | Allowlist | Dynamic `allow` rules (priority 10) per site |
 | Element picker | Right-click → "hide this element on this site", persisted per host |
+| Consent banners | Curated "reject all" selectors, clicked once per host, stored locally |
+| Adblock walls | One curated `world: "MAIN"` scriptlet removes explicit wall overlays |
+| Per-tab count | Reads Chrome's own `getMatchedRules()` log; hidden where unsupported |
 
 The `@ghostery/adblocker` engine (MPL-2.0) runs **at build time**, not in the
 extension: `scripts/build-filters.mjs` parses filter lists and emits DNR rules
 plus a cosmetic selector map. The shipped extension carries only the compiled
-output. This is why Void Ads is ~114 KB while Ghostery ships ~12 MB of JS.
+output. This is why Void Ads is ~134 KB while Ghostery ships ~12 MB of JS.
+
+Custom sources can be compiled in: `node scripts/build-filters.mjs ./my-list.txt`
+or pass a URL. Nothing is fetched at runtime.
 
 ### Identity isolation (from AdsPower's extension)
 
@@ -54,8 +60,9 @@ settings page with JSON export/import.
 |---|---|
 | Fingerprint spoofing | Lives in AdsPower's Chromium build, not its extension. REA analysis of the shipped artifact confirmed this. No WebExtension can do it reliably. |
 | Per-tab proxy | No per-tab proxy API on Chrome; global override on Firefox. Store-rejection magnet. |
-| Anti-adblock circumvention (MAIN world) | Breaks sites without a curated scriptlet list. Deferred. |
-| Remote filter-list updates | v0.2 lists are compiled at build time. Runtime list fetching is a planned v0.3 feature with a pinned checksum. |
+| Full scriptlet library | Only explicit adblock-wall overlays are handled. Site-specific patches would recreate Ghostery's size. |
+| Remote filter-list updates | Lists are compiled at build time. A pinned, checksummed refresh path is deferred: a remote list is a remote code surface. |
+| Network-proxy escape | Containers isolate cookies, not network identity. No proxy is bundled. |
 
 ## Architecture
 
@@ -74,16 +81,19 @@ src/
     identities.js      cookie-jar / container switching
     blocker.js         DNR ruleset + allowlist management
     bridge.js          clipboard commands + context menus
+    tracker.js         per-tab blocked count via getMatchedRules()
   content/
     generated-cosmetics.js  compiled selector map (auto-generated)
     cosmetic.js        applies selectors + element picker
+    autoconsent.js     rejects curated cookie banners once per host
+    scriptlets.js      MAIN-world adblock-wall removal
   popup/               toolbar panel
   options/             identity manager + allowlist + export/import
 rules/
   void-ads.json        compiled DNR ruleset
 test/
   smoke.mjs            27-case logic test (mocked API, no browser)
-  chrome-e2e.mjs       21-check end-to-end test (real Chrome 158 via CDP)
+  chrome-e2e.mjs       26-check end-to-end test (real Chrome 158 via CDP)
 docs/
   rea-findings.md      REA evidence from the two source extensions
   feature-parity.md    honest parity matrix vs AdsPower + Ghostery
@@ -100,7 +110,8 @@ The e2e suite uses `Extensions.loadUnpacked` over CDP (`--load-extension` was
 removed in Chrome 158) and verifies: extension load, service worker boot, DNR
 ruleset activation, real network blocking (4/4 ad requests blocked, control
 untouched), cosmetic CSS injection, element picker, identity switching with
-cookie clear/restore, and popup rendering.
+cookie clear/restore, popup rendering, consent rejection, MAIN-world wall
+removal, and the tracker-count API.
 
 ## License
 

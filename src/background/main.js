@@ -5,6 +5,7 @@
   const I = globalThis.VoidIdentity;
   const B = globalThis.VoidBlocker;
   const X = globalThis.VoidBridge;
+  const T = globalThis.VoidTracker;
 
   async function boot() {
     if (globalThis.__voidBooted) return;
@@ -56,7 +57,8 @@
     },
     [M.ALLOW_ADD]: ({ domain }) => B.addAllow(domain),
     [M.ALLOW_REMOVE]: ({ domain }) => B.removeAllow(domain),
-    [M.STATUS]: () => B.status()
+    [M.STATUS]: () => B.status(),
+    [M.STATS]: async ({ tabId }) => T ? T.countForTab(tabId) : { supported: false, count: 0, domains: [] }
   };
 
   api.runtime.onMessage.addListener((message, sender, sendResponse) => {

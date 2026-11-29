@@ -1,8 +1,8 @@
 /* Blocking core.
    Ghostery's real architecture (REA: 1240 files; @adguard/dnr-converter + @ghostery/urlfilter2dnr)
-   converts filter syntax into declarative rules. Void Ads v0.1 starts at the declarative end:
-   one static ruleset + dynamic allow rules. Filter-list parsing lands in v0.2 as an optional
-   @ghostery/adblocker dependency (MPL-2.0). */
+   converts filter syntax into declarative rules. Void Ads does the same conversion at BUILD
+   TIME with @ghostery/adblocker (MPL-2.0); the extension itself only loads the compiled
+   static ruleset plus dynamic allow rules. */
 (function () {
   const { api, getState, setState } = globalThis.VoidApi;
   const RULESET = 'void-ads';

@@ -68,8 +68,10 @@
       AdsPower's fingerprint spoofing is not part of its extension — it lives in the AdsPower
       chromium build. Void Ads isolates <b>sessions</b> (cookie jars on Chrome, real containers on
       Firefox), never fingerprints. It also does not spoof canvas, WebGL, timezone or fonts.
-      Ghostery's filter engine is not copied; v0.1 ships a declarative ruleset, and the
-      <code>@ghostery/adblocker</code> packages (MPL-2.0) can be added as a dependency later.
+      Ghostery's filter engine is not shipped inside the extension. The
+      <code>@ghostery/adblocker</code> packages (MPL-2.0) run at build time only, compiling
+      filter syntax into a declarative ruleset. There is no runtime parser, no remote list
+      download, and no telemetry.
     </p>
   </div>
 

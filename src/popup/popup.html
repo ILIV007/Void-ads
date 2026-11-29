@@ -18,6 +18,14 @@
     <button id="open-options" class="ghost" title="Identities and allowlist">Settings</button>
   </header>
 
+  <section class="stats" id="stats-block" hidden>
+    <div class="section-head">
+      <span>Blocked on this tab</span>
+      <span class="hint" id="blocked-count">—</span>
+    </div>
+    <div class="meta" id="blocked-domains"></div>
+  </section>
+
   <section class="identities">
     <div class="section-head">
       <span>Identities</span>
@@ -35,6 +43,8 @@
     <label class="row"><input type="checkbox" id="toggle-block"><span>Block ads and trackers</span><em id="block-state"></em></label>
     <label class="row"><input type="checkbox" id="toggle-cosmetic"><span>Hide ad containers</span><em id="cosmetic-state"></em></label>
     <label class="row"><input type="checkbox" id="toggle-bridge"><span>Clipboard bridge</span><em>Ctrl+Shift+4 / 5</em></label>
+    <label class="row"><input type="checkbox" id="toggle-autoconsent"><span>Reject cookie banners</span><em>local rules</em></label>
+    <label class="row"><input type="checkbox" id="toggle-scriptlets"><span>Remove adblock walls</span><em>curated</em></label>
     <label class="row" id="row-containers" hidden><input type="checkbox" id="toggle-containers"><span>Firefox containers</span><em>non-destructive</em></label>
   </section>
 

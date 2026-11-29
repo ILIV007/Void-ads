@@ -1,0 +1,93 @@
+/* Router + boot. Loaded last in both browsers. */
+(function () {
+  const { api, getState, setState } = globalThis.VoidApi;
+  const M = globalThis.VoidMsg;
+  const I = globalThis.VoidIdentity;
+  const B = globalThis.VoidBlocker;
+  const X = globalThis.VoidBridge;
+
+  async function boot() {
+    if (globalThis.__voidBooted) return;
+    globalThis.__voidBooted = true;
+
+    try { await B.syncRuleset(); } catch (err) { console.warn('[void] ruleset', err); }
+    try { await B.syncAllowlist(); } catch (err) { console.warn('[void] allowlist', err); }
+    X.installMenus();
+
+    const st = await getState();
+    if (!st.identities.length) {
+      await I.createIdentity('Main', 'toolbar');
+    }
+    await I.badge();
+    if (api.alarms) {
+      await api.alarms.create('va-autosave', { periodInMinutes: 5 });
+    }
+    console.info('[void] booted', (await getState()).identities.length, 'identities');
+  }
+
+  const handlers = {
+    [M.STATE]: async () => {
+      const st = await getState();
+      return {
+        identities: st.identities.map((i) => ({
+          id: i.id, name: i.name, color: i.color, colorHex: i.colorHex,
+          cookies: (i.jar || []).length, switches: (i.stats && i.stats.switches) || 0,
+          containerId: i.containerId || null
+        })),
+        activeIdentityId: st.activeIdentityId,
+        settings: st.settings,
+        allowlist: st.allowlist,
+        canContainers: globalThis.VoidApi.hasContainers,
+        mode: (globalThis.VoidApi.hasContainers && st.settings.useContainers) ? 'container' : 'cookiejar'
+      };
+    },
+    [M.CREATE]: ({ name, color }) => I.createIdentity(name, color),
+    [M.RENAME]: ({ id, name }) => I.renameIdentity(id, name),
+    [M.DELETE]: ({ id }) => I.deleteIdentity(id),
+    [M.SWITCH]: ({ id, url }) => I.switchTo(id, { url }),
+    [M.SAVE_JAR]: () => I.saveActiveJar(),
+    [M.TOGGLE]: async ({ key, value }) => {
+      const st = await getState();
+      const settings = Object.assign({}, st.settings, { [key]: value });
+      await setState({ settings });
+      if (key === 'blockAds') await B.syncRuleset();
+      return settings;
+    },
+    [M.ALLOW_ADD]: ({ domain }) => B.addAllow(domain),
+    [M.ALLOW_REMOVE]: ({ domain }) => B.removeAllow(domain),
+    [M.STATUS]: () => B.status()
+  };
+
+  api.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    const handler = message && handlers[message.type];
+    if (!handler) return false;
+    Promise.resolve(handler(message.payload || {}))
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err && err.message || err) }));
+    return true;
+  });
+
+  api.commands.onCommand.addListener(async (command) => {
+    const st = await getState();
+    if (!st.settings.bridge) return;
+    if (command === 'copy-identity') await X.copyFromPage();
+    else if (command === 'paste-identity') await X.pasteIntoPage();
+    else if (command === 'cycle-identity') await I.nextIdentity();
+  });
+
+  api.contextMenus.onClicked.addListener(async (info) => {
+    if (info.menuItemId === 'va-copy') await X.copyFromPage(info.tabId || null);
+    if (info.menuItemId === 'va-paste') await X.pasteIntoPage(info.tabId || null);
+  });
+
+  if (api.alarms) {
+    api.alarms.onAlarm.addListener(async (alarm) => {
+      if (alarm.name === 'va-autosave') await I.saveActiveJar();
+    });
+  }
+
+  api.runtime.onInstalled.addListener(boot);
+  api.runtime.onStartup && api.runtime.onStartup.addListener(boot);
+
+  boot();
+})();

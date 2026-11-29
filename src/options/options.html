@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Void Ads — settings</title>
+<link rel="stylesheet" href="../shared/theme.css">
+<style>
+  body { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; background: var(--va-frame); }
+  h1 { font-size: 20px; margin: 0 0 2px; letter-spacing: -.01em; }
+  .lede { color: var(--va-muted); font-size: 12.5px; margin: 0 0 26px; }
+ .card { background: var(--va-surface); border-radius: var(--va-radius); box-shadow: var(--va-shadow); padding: 18px; margin-bottom: 16px; }
+  .card h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--va-muted); margin: 0 0 12px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--va-muted); font-weight: 600; padding: 0 8px 8px; }
+  td { padding: 9px 8px; border-top: 1px solid var(--va-line); vertical-align: middle; }
+  button { border: 0; border-radius: 7px; padding: 6px 11px; cursor: pointer; background: var(--va-accent); color: var(--va-surface); font-size: 12px; }
+  @media (prefers-color-scheme: dark) { button { color: #181310; } }
+  button.ghost { background: transparent; color: var(--va-muted); box-shadow: inset 0 0 0 1px var(--va-line); }
+  button.ghost:hover { background: var(--va-hover); color: var(--va-ink); }
+  input[type="text"] { padding: 7px 9px; border-radius: 7px; border: 1px solid var(--va-line); background: var(--va-surface); font-size: 12.5px; }
+  .inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-family: var(--va-mono); padding: 4px 9px; border-radius: 999px; background: var(--va-hover); }
+  .chip button { padding: 0 4px; background: transparent; color: var(--va-muted); font-size: 13px; }
+  .limits { font-size: 12px; color: var(--va-muted); line-height: 1.7; }
+  .limits b { color: var(--va-ink); }
+  code { font-family: var(--va-mono); font-size: 11.5px; background: var(--va-hover); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <h1>Void Ads</h1>
+  <p class="lede">Identity isolation and ad blocking. Everything stays on this machine. No account, no server, no telemetry.</p>
+
+  <div class="card">
+    <h2>Identities</h2>
+    <table>
+      <thead><tr><th>Name</th><th>Mode</th><th>Saved</th><th>Switches</th><th></th></tr></thead>
+      <tbody id="identity-rows"></tbody>
+    </table>
+    <div class="inline" style="margin-top:14px">
+      <input id="new-name" type="text" maxlength="24" placeholder="New identity">
+      <button id="add-identity">Add</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Allowlist</h2>
+    <div class="inline">
+      <input id="allow-domain" type="text" placeholder="example.com">
+      <button id="add-allow">Allow</button>
+    </div>
+    <div class="chips" id="allow-chips"></div>
+  </div>
+
+  <div class="card">
+    <h2>Data</h2>
+    <div class="inline">
+      <button class="ghost" id="export">Export JSON</button>
+      <button class="ghost" id="import">Import JSON</button>
+      <input type="file" id="import-file" accept="application/json" hidden>
+    </div>
+    <p class="limits" id="export-note"></p>
+  </div>
+
+  <div class="card">
+    <h2>What this is not</h2>
+    <p class="limits">
+      AdsPower's fingerprint spoofing is not part of its extension — it lives in the AdsPower
+      chromium build. Void Ads isolates <b>sessions</b> (cookie jars on Chrome, real containers on
+      Firefox), never fingerprints. It also does not spoof canvas, WebGL, timezone or fonts.
+      Ghostery's filter engine is not copied; v0.1 ships a declarative ruleset, and the
+      <code>@ghostery/adblocker</code> packages (MPL-2.0) can be added as a dependency later.
+    </p>
+  </div>
+
+  <script src="../shared/api.js"></script>
+  <script src="../shared/messages.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

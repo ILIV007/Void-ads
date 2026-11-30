@@ -1,7 +1,7 @@
 {
   "generator": "void-ads-build-filters/2",
   "parser": "@adguard/agtree (MIT)",
-  "generatedAt": "2026-11-30T05:38:03.103Z",
+  "generatedAt": "2026-11-30T06:37:53.913Z",
   "sources": [
     {
       "id": "core",

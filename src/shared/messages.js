@@ -10,6 +10,10 @@
     ALLOW_ADD: 'va:allow-add',
     ALLOW_REMOVE: 'va:allow-remove',
     STATUS: 'va:status',
-    STATS: 'va:stats'
+    STATS: 'va:stats',
+    UPDATE_STATUS: 'va:update-status',
+    UPDATE_CHECK: 'va:update-check',
+    UPDATE_APPLY: 'va:update-apply',
+    UPDATE_CLEAR: 'va:update-clear'
   };
 })();

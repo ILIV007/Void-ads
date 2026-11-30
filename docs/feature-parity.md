@@ -5,7 +5,7 @@ Statuses: `yes` / `partial` / `no` / `n/a`.
 
 ## Matrix
 
-| Capability | AdsPower Assistant | Ghostery 10.6.14 | Void Ads v0.4 |
+| Capability | AdsPower Assistant | Ghostery 10.6.14 | Void Ads v0.5 |
 |---|---|---|---|
 | Ad/tracker request blocking | no | yes | partial |
 | Cosmetic element hiding | no | yes | partial |
@@ -25,6 +25,7 @@ Statuses: `yes` / `partial` / `no` / `n/a`.
 | Native messaging | yes | no | no |
 | DevTools panel | no | yes | no |
 | Sync across devices | no | partial | no |
+| Verifiable filter updates | no | yes | yes |
 
 ### Notes on the cells
 
@@ -41,12 +42,20 @@ Statuses: `yes` / `partial` / `no` / `n/a`.
 - **Per-tab proxy** — AdsPower exposes this through its native app/native messaging, not the extension API. Unbuildable from the WebExtension surface.
 - **Sync across devices** — Ghostery "partial" via its account sync of settings. Void Ads has no sync; storage is local only.
 
-## The 4 gaps that remain — ranked by user value per line of code
+## The gaps that remain — ranked by user value per line of code
 
-1. **Remote filter-list refresh.** Lists compile at build time, so no runtime parser exists. What is still missing is a pinned, checksummed refresh path inside the extension. Deliberately deferred: a remote list is a remote code surface and a size increase.
+1. **List curation, not plumbing.** The refresh path exists and is verified, but the shipped delta is 57 rules. What is left is editorial: deciding what belongs in `filters/remote.txt`, not building more machinery.
 2. **Full scriptlet library.** Void Ads handles explicit adblock-wall overlays with one curated MAIN-world scriptlet. Ghostery carries site-specific patches for much more elaborate cases. Expanding this means shipping and maintaining a scriptlet corpus, which is what made Ghostery 12 MB.
 3. **Full CMP autoconsent state machine.** Void Ads rejects a curated set of banners once per host. Ghostery tracks consent state, preference dialogs and re-prompts across a much larger CMP catalogue.
 4. **Per-tab counts on Firefox.** Chrome exposes `declarativeNetRequest.getMatchedRules()`; Firefox MV3 does not. The panel is hidden on Firefox rather than showing a fabricated number.
+
+### How the update path differs from Ghostery’s
+
+Ghostery downloads filter subscriptions and parses them inside the extension. Void Ads never
+parses at runtime: the delta is compiled at build time into declarative rule objects, pinned by
+sha256, schema-validated, and applied as dynamic rules in a reserved id range. That trades
+freshness, since a new list needs a rebuild or a new pin, for a bundle that stays a fraction of
+the size and a runtime that cannot execute a downloaded payload.
 
 ## The 3 things that must NEVER be added
 
@@ -56,4 +65,4 @@ Statuses: `yes` / `partial` / `no` / `n/a`.
 
 ## Weight statement
 
-Void Ads v0.4 ships **~46 KB of JS + ~12 KB of compiled data ≈ 81 KB installed on Chrome and 69 KB on Firefox**, versus Ghostery's ~12 MB of JS and the ABP reference at ~329 MB — roughly **1/150th of Ghostery and 1/4000th of ABP**. The parser is a dev dependency and never enters `dist/`; `npm run verify` fails if it does.
+Void Ads v0.5 ships **~61 KB of JS + ~12 KB of compiled rules, about 86 KB installed**, versus Ghostery's ~12 MB of JS and the ABP reference at ~329 MB — roughly **1/140th of Ghostery and 1/3800th of ABP**. The parser is a dev dependency and never enters `dist/`; `npm run verify` fails if it does.

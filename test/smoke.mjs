@@ -32,7 +32,10 @@ const chrome = {
         for (const k of list) if (k in store) out[k] = store[k];
         return out;
       }),
-      set: cbify((patch) => { Object.assign(store, patch); })
+      set: cbify((patch) => { Object.assign(store, patch); }),
+      remove: cbify((keys) => {
+        for (const key of (Array.isArray(keys) ? keys : [keys])) delete store[key];
+      })
     }
   },
   cookies: {
@@ -76,7 +79,8 @@ const chrome = {
     }),
     getMatchedRules: cbify((opt) => ({
       rulesMatchedInfo: matchedRules.filter((r) => r.tabId === opt.tabId)
-    }))
+    })),
+    getAvailableDynamicRuleCount: cbify(() => 4000)
   },
   action: { setBadgeText: cbify((o) => calls.push(['badge', o])), setBadgeBackgroundColor: cbify(() => {}) },
   tabs: { create: cbify(() => ({ id: 1 })), query: cbify(() => [{ id: 1, url: 'https://example.com/x' }]) },
@@ -86,11 +90,19 @@ const chrome = {
   commands: { onCommand: { addListener() {} } }
 };
 
-const sandbox = { chrome, console, URL, Math, Date, setTimeout, clearTimeout, Event: class {}, Promise };
+/* Controllable fetch: the updater is the only consumer. */
+let fetchBody = '';
+let fetchStatus = 200;
+const fetchMock = async () => ({ ok: fetchStatus === 200, status: fetchStatus, text: async () => fetchBody });
+
+const sandbox = {
+  chrome, console, URL, Math, Date, setTimeout, clearTimeout, Event: class {}, Promise,
+  fetch: fetchMock, crypto: globalThis.crypto, TextEncoder, AbortController
+};
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 
-for (const file of ['src/shared/api.js', 'src/shared/messages.js', 'src/background/identities.js', 'src/background/blocker.js', 'src/background/tracker.js']) {
+for (const file of ['src/shared/api.js', 'src/shared/messages.js', 'src/shared/updates.js', 'src/background/identities.js', 'src/background/blocker.js', 'src/background/tracker.js', 'src/background/updater.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), sandbox, { filename: file });
 }
 
@@ -104,7 +116,7 @@ const run = async (label, fn) => {
   try { return await fn(); } catch (err) { console.log(`ERROR ${label}: ${err.message}`); process.exitCode = 1; return null; }
 };
 
-const { VoidApi, VoidIdentity, VoidBlocker, VoidTracker, VoidMsg } = sandbox;
+const { VoidApi, VoidIdentity, VoidBlocker, VoidTracker, VoidMsg, VoidUpdater } = sandbox;
 
 assert('new feature defaults are on',
   VoidApi.DEFAULTS.settings.autoconsent === true && VoidApi.DEFAULTS.settings.scriptlets === true);
@@ -189,5 +201,68 @@ assert('stats counts only blocked rules', stats && stats.count === 2, JSON.strin
 assert('stats lists blocked domains', stats && stats.domains.includes('doubleclick.net'), JSON.stringify(stats && stats.domains));
 const unsupported = await run('stats without tab', () => VoidTracker.countForTab(99));
 assert('stats scopes to the requested tab', unsupported && unsupported.count === 0, JSON.stringify(unsupported));
+
+/* ---- remote list refresh: data-only artifacts, schema-checked, pin-verified ---- */
+const artifactPath = path.join(root, 'remote/void-ads-filters-s1.json');
+if (fs.existsSync(artifactPath)) {
+  const artifactText = fs.readFileSync(artifactPath, 'utf8');
+  const artifact = JSON.parse(artifactText);
+  const ENDPOINT = 'https://updates.example.com/void-ads-filters-s1.json';
+
+  fetchBody = artifactText;
+  fetchStatus = 200;
+
+  /* No pin: the artifact is staged for consent, not applied. */
+  const staged = await run('stage unpinned', () => VoidUpdater.check({ endpoint: ENDPOINT, pin: '' }));
+  assert('unpinned artifact is staged, not applied', staged && staged.ok === true && staged.staged === true, JSON.stringify(staged && { ok: staged.ok, staged: staged.staged }));
+  assert('preview lists the affected domains', staged && staged.domains.length > 0, JSON.stringify(staged && staged.domains.slice(0, 3)));
+  assert('nothing applied before consent', dynamicRules.filter((r) => r.id >= 20000).length === 0);
+
+  const applied = await run('apply staged', () => VoidUpdater.applyStaged());
+  assert('staged artifact applies', applied && applied.ok === true, JSON.stringify(applied && { ok: applied.ok }));
+  const remoteIds = dynamicRules.filter((r) => r.id >= 20000 && r.id < 28000);
+  assert('remote rules land in the reserved range', remoteIds.length === artifact.rules.length, `${remoteIds.length}/${artifact.rules.length}`);
+  assert('remote rules never collide with allowlist ids', remoteIds.every((r) => r.id >= 20000));
+
+  const pinnedBad = await run('bad pin', () => VoidUpdater.check({ endpoint: ENDPOINT, pin: 'deadbeef'.padEnd(64, '0') }));
+  assert('checksum mismatch is refused', pinnedBad && pinnedBad.ok === false && /checksum/.test(pinnedBad.reason), JSON.stringify(pinnedBad && pinnedBad.reason));
+
+  const sha = await run('hash', async () => {
+    const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(artifactText));
+    return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  });
+  const pinnedGood = await run('good pin', () => VoidUpdater.check({ endpoint: ENDPOINT, pin: sha }));
+  assert('matching pin applies immediately', pinnedGood && pinnedGood.ok === true && pinnedGood.applied === true, JSON.stringify(pinnedGood && { ok: pinnedGood.ok, applied: pinnedGood.applied }));
+
+  fetchBody = JSON.stringify({ schema: 99, rules: artifact.rules });
+  const badSchema = await run('bad schema', () => VoidUpdater.check({ endpoint: ENDPOINT, pin: '' }));
+  assert('wrong schema is refused', badSchema && badSchema.ok === false, JSON.stringify(badSchema && badSchema.reason));
+
+  fetchBody = JSON.stringify({
+    schema: 1,
+    rules: [{ priority: 1, action: { type: 'block' }, condition: { urlFilter: '||x.example^', redirect: { url: 'https://evil' } } }]
+  });
+  const badKey = await run('bad condition key', () => VoidUpdater.check({ endpoint: ENDPOINT, pin: '' }));
+  assert('unknown condition key is refused', badKey && badKey.ok === false && /unsupported condition key/.test(badKey.reason), JSON.stringify(badKey && badKey.reason));
+
+  fetchBody = JSON.stringify({
+    schema: 1,
+    rules: [{ priority: 1, action: { type: 'redirect' }, condition: { urlFilter: '||x.example^' } }]
+  });
+  const badAction = await run('bad action', () => VoidUpdater.check({ endpoint: ENDPOINT, pin: '' }));
+  assert('non block/allow action is refused', badAction && badAction.ok === false, JSON.stringify(badAction && badAction.reason));
+
+  fetchBody = JSON.stringify({
+    schema: 1,
+    rules: Array.from({ length: 3001 }, (_, i) => ({ priority: 1, action: { type: 'block' }, condition: { urlFilter: `||d${i}.example^` } }))
+  });
+  const tooMany = await run('too many rules', () => VoidUpdater.check({ endpoint: ENDPOINT, pin: '' }));
+  assert('oversized artifact is refused', tooMany && tooMany.ok === false && /cap/.test(tooMany.reason), JSON.stringify(tooMany && tooMany.reason));
+
+  const cleared = await run('clear remote', () => VoidUpdater.clear());
+  assert('remote rules can be removed again', cleared > 0 && dynamicRules.filter((r) => r.id >= 20000).length === 0, String(cleared));
+} else {
+  assert('remote artifact exists (npm run build:remote)', false);
+}
 
 console.log(process.exitCode ? '\nSMOKE: FAILED' : '\nSMOKE: OK');

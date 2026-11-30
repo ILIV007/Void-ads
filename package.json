@@ -1,7 +1,7 @@
 {
   "name": "void-ads",
-  "version": "0.4.0",
-  "description": "Ad blocking, consent rejection and identity isolation in one lightweight browser extension",
+  "version": "0.5.0",
+  "description": "Ad blocking with verifiable filter updates, consent rejection and identity isolation",
   "type": "module",
   "scripts": {
     "build": "node scripts/build-filters.mjs && node scripts/build.mjs",
@@ -10,7 +10,9 @@
     "test": "node test/smoke.mjs",
     "test:e2e": "node test/chrome-e2e.mjs",
     "verify": "node scripts/verify.mjs",
-    "pretest": "node scripts/build-filters.mjs"
+    "pretest": "node scripts/build-filters.mjs",
+    "build:remote": "node scripts/build-updates.mjs",
+    "build:remote:pin": "node scripts/build-updates.mjs --pin"
   },
   "license": "MIT",
   "devDependencies": {

@@ -71,10 +71,12 @@ const firefox = {
     scripts: [
       'shared/api.js',
       'shared/messages.js',
+      'shared/updates.js',
       'background/identities.js',
       'background/blocker.js',
       'background/bridge.js',
       'background/tracker.js',
+      'background/updater.js',
       'background/main.js'
     ]
   },

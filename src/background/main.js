@@ -6,6 +6,7 @@
   const B = globalThis.VoidBlocker;
   const X = globalThis.VoidBridge;
   const T = globalThis.VoidTracker;
+  const U = globalThis.VoidUpdater;
 
   async function boot() {
     if (globalThis.__voidBooted) return;
@@ -58,7 +59,11 @@
     [M.ALLOW_ADD]: ({ domain }) => B.addAllow(domain),
     [M.ALLOW_REMOVE]: ({ domain }) => B.removeAllow(domain),
     [M.STATUS]: () => B.status(),
-    [M.STATS]: async ({ tabId }) => T ? T.countForTab(tabId) : { supported: false, count: 0, domains: [] }
+    [M.STATS]: async ({ tabId }) => T ? T.countForTab(tabId) : { supported: false, count: 0, domains: [] },
+    [M.UPDATE_STATUS]: () => U.status(),
+    [M.UPDATE_CHECK]: ({ endpoint, pin }) => U.check({ endpoint, pin }),
+    [M.UPDATE_APPLY]: () => U.applyStaged(),
+    [M.UPDATE_CLEAR]: () => U.clear()
   };
 
   api.runtime.onMessage.addListener((message, sender, sendResponse) => {

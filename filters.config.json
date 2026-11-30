@@ -12,15 +12,27 @@
   "outputs": {
     "rules": "rules/void-ads.json",
     "cosmetics": "src/content/generated-cosmetics.js",
-    "buildInfo": "rules/build-info.json"
+    "buildInfo": "rules/build-info.json",
+    "remote": "remote/void-ads-filters-s1.json"
   },
   "limits": {
     "maxStaticRules": 29500,
-    "maxSelectorLength": 300
+    "maxSelectorLength": 300,
+    "maxRemoteRules": 3000
   },
   "compiler": {
     "allowExceptions": true,
     "allowRegex": true,
-    "skipCategories": ["redirect", "csp", "removeparam", "scriptlet"]
+    "skipCategories": [
+      "redirect",
+      "csp",
+      "removeparam",
+      "scriptlet"
+    ]
+  },
+  "remote": {
+    "source": "filters/remote.txt",
+    "schema": 1,
+    "note": "Delta compiled into a data artifact the extension can fetch and verify. Never code."
   }
 }

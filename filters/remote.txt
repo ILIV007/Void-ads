@@ -1,0 +1,86 @@
+# Void Ads remote supplement list
+# Compiled by scripts/build-updates.mjs into an artifact the extension can fetch.
+# This is a DELTA list: anything already blocked by filters/core.txt is dropped at
+# build time, so the artifact stays small and applies on top of the static ruleset.
+
+! ---------- regional and niche networks ----------
+||adplus.co.id^
+||an.yandex.ru^
+||adfox.ru^
+||adriver.ru^
+||begun.ru^
+||luxup.ru^
+||marketgid.com^
+||kadam.net^
+||rotaban.ru^
+||directadvert.ru^
+||smi2.ru^
+||lentainform.com^
+||mediasniper.ru^
+||buzzoola.com^
+||sape.ru^
+
+! ---------- video and CTV ad stacks ----------
+||imasdk.googleapis.com^
+||securepubads.g.doubleclick.net^
+||static.doubleclick.net^
+||tpc.googlesyndication.com^
+||cdn.teads.tv^
+||v.fwmrm.net^
+||mssl.fwmrm.net^
+||freewheel.tv^
+||innovid.com^
+||tremorhub.com^
+||spotxchange.com^
+||springserve.com^
+||aniview.com^
+||connatix.com^
+||primis.tech^
+||unrulymedia.com^
+
+! ---------- consent-management trackers ----------
+||cdn.cookielaw.org^
+||consent.trustarc.com^
+||consentcdn.cookiebot.com^
+||cmp.quantcast.com^
+||geolocation.onetrust.com^
+||cdn.privacy-mgmt.com^
+
+! ---------- affiliate and retargeting ----------
+||tkqlhce.com^
+||dpbolvw.net^
+||anrdoezrs.net^
+||jdoqocy.com^
+||kqzyfj.com^
+||emjcd.com^
+||awin1.com^
+||zenaps.com^
+||clickbank.net^
+||cj.com^
+||impactradius.com^
+||partnerize.com^
+
+! ---------- mobile ad SDK endpoints ----------
+||googleads.g.doubleclick.net^
+||ads.mopub.com^
+||a.applovin.com^
+||api.applovin.com^
+||ads.inmobi.com^
+||sdk.iad-01.braze.com^
+||sdk.iad-02.braze.com^
+||sdk.iad-03.braze.com^
+||api2.branch.io^
+
+! ---------- cosmetic additions ----------
+##[class*="advertisement-"]
+##[id*="advertisement-"]
+##[class*="adsbox"]
+##[id="adframe"]
+##[class*="ad-overlay"]
+##[class*="sticky-ad"]
+##[class*="video-ad"]
+##[class*="ad-marker"]
+##[class*="promoted-content"]
+##[data-ad-client]
+##[data-adtest]
+##ins.adsbygoogle[data-ad-client]

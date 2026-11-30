@@ -5,6 +5,7 @@
    Asserts: load, service worker answer, DNR ruleset, real network blocking,
    control request untouched, cosmetic CSS, identity switch, popup render. */
 import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -30,6 +31,23 @@ const check = (name, ok, extra = '') => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const nodeSha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
+
+/* ---------- filter artifact served to the updater ---------- */
+const artifactPath = path.join(root, 'remote', 'void-ads-filters-s1.json');
+if (!fs.existsSync(artifactPath)) {
+  console.error('build the artifact first: node scripts/build-updates.mjs');
+  process.exit(1);
+}
+const artifactText = fs.readFileSync(artifactPath, 'utf8');
+const artifactPin = nodeSha256(artifactText);
+const artifactRuleCount = JSON.parse(artifactText).rules.length;
+const tamperedArtifact = (() => {
+  const copy = JSON.parse(artifactText);
+  copy.rules.push({ priority: 1, action: { type: 'block' }, condition: { urlFilter: '||tampered.example^' } });
+  return copy;
+})();
+
 /* ---------- probe page ---------- */
 const PROBE = `<!doctype html><html><head><meta charset="utf-8"><title>void-ads probe</title></head>
 <body>
@@ -46,6 +64,15 @@ const PROBE = `<!doctype html><html><head><meta charset="utf-8"><title>void-ads 
 </body></html>`;
 
 const server = http.createServer((req, res) => {
+  const url = req.url || '/';
+  if (url.startsWith('/artifact.json') || url.startsWith('/artifact-bad.json')) {
+    const body = url.startsWith('/artifact-bad')
+      ? JSON.stringify(tamperedArtifact)
+      : artifactText;
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
+    res.end(body);
+    return;
+  }
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
   res.end(PROBE);
 });
@@ -302,6 +329,43 @@ try {
       awaitPromise: true, returnByValue: true
     }).then((out) => out.result.value || '{}'));
     check('tracker stats API answers', typeof stats.supported === 'boolean' && typeof stats.count === 'number', JSON.stringify(stats));
+
+    /* v0.5: remote refresh is data-only, pin-verified, and reversible. */
+    const refresh = JSON.parse(await sw2.send('Runtime.evaluate', {
+      expression: `(async () => {
+        const ENDPOINT = 'http://127.0.0.1:8899/artifact.json';
+        const BAD = 'http://127.0.0.1:8899/artifact-bad.json';
+        const PIN = ${JSON.stringify(artifactPin)};
+        const good = await VoidUpdater.check({ endpoint: ENDPOINT, pin: PIN });
+        const afterGood = (await chrome.declarativeNetRequest.getDynamicRules())
+          .filter((r) => r.id >= 20000 && r.id < 28000).length;
+        const bad = await VoidUpdater.check({ endpoint: BAD, pin: PIN });
+        const afterBad = (await chrome.declarativeNetRequest.getDynamicRules())
+          .filter((r) => r.id >= 20000 && r.id < 28000).length;
+        const plainHttp = await VoidUpdater.check({ endpoint: 'http://evil.example.com/x.json', pin: '' });
+        const cleared = await VoidUpdater.clear();
+        const afterClear = (await chrome.declarativeNetRequest.getDynamicRules())
+          .filter((r) => r.id >= 20000 && r.id < 28000).length;
+        return JSON.stringify({
+          goodOk: good.ok, goodApplied: good.applied, afterGood,
+          badOk: bad.ok, badReason: bad.reason, afterBad,
+          httpReason: plainHttp.reason,
+          cleared, afterClear
+        });
+      })()`,
+      awaitPromise: true, returnByValue: true
+    }).then((out) => out.result.value || '{}'));
+
+    check('pinned artifact applies over http loopback',
+      refresh.goodOk === true && refresh.goodApplied === true && refresh.afterGood === artifactRuleCount,
+      `${refresh.afterGood}/${artifactRuleCount} rules`);
+    check('tampered artifact is refused by the pin',
+      refresh.badOk === false && /checksum/.test(refresh.badReason || '') && refresh.afterBad === refresh.afterGood,
+      String(refresh.badReason));
+    check('non-loopback http endpoint is refused',
+      /https/.test(refresh.httpReason || ''), String(refresh.httpReason));
+    check('remote rules can be removed again',
+      refresh.afterClear === 0 && refresh.cleared > 0, `cleared ${refresh.cleared}`);
     sw2.close();
   }
   page.close();

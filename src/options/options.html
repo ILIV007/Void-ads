@@ -53,6 +53,22 @@
   </div>
 
   <div class="card">
+    <h2>Filter updates</h2>
+    <p class="limits" style="margin:0 0 12px">
+      Point this at a hosted artifact built by <code>npm run build:remote</code>. The artifact is
+      declarative rule data, never code: it is schema-checked and its sha256 must match the pin.
+      Leave the field empty and nothing is ever fetched.
+    </p>
+    <div class="inline">
+      <input id="update-endpoint" type="text" placeholder="https://example.com/void-ads-filters-s1.json" style="flex:1 1 320px">
+      <input id="update-pin" type="text" placeholder="sha256 pin (optional)" style="flex:1 1 240px;font-family:var(--va-mono);font-size:11px">
+      <button id="update-check">Check now</button>
+    </div>
+    <div class="chips" id="update-staged" hidden></div>
+    <p class="limits" id="update-note"></p>
+  </div>
+
+  <div class="card">
     <h2>Data</h2>
     <div class="inline">
       <button class="ghost" id="export">Export JSON</button>

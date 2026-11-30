@@ -111,5 +111,27 @@ for (const target of ['chrome', 'firefox']) {
   }
 }
 
+/* --- remote artifact: data only, schema-checked, delta of the static set --- */
+const remotePath = path.join(root, config.outputs.remote);
+if (!fs.existsSync(remotePath)) {
+  ok('remote artifact exists', false, 'run npm run build:remote');
+} else {
+  const artifact = JSON.parse(fs.readFileSync(remotePath, 'utf8'));
+  ok('remote artifact schema matches config', artifact.schema === config.remote.schema, String(artifact.schema));
+  ok('remote artifact carries rules', Array.isArray(artifact.rules) && artifact.rules.length > 0, String(artifact.rules?.length));
+  ok('remote artifact stays under its cap',
+    artifact.rules.length <= config.limits.maxRemoteRules, String(artifact.rules.length));
+  ok('remote rules are block/allow data only',
+    artifact.rules.every((r) => r.action && ['block', 'allow'].includes(r.action.type)));
+  ok('remote rules carry no scripts or redirects',
+    artifact.rules.every((r) => {
+      const keys = Object.keys(r.condition || {});
+      return keys.every((k) => !/redirect|scriptlet|inject|responseHeaders|requestHeaders/i.test(k));
+    }));
+  const staticFilters = new Set(rules.map((r) => r.condition.urlFilter).filter(Boolean));
+  const overlap = artifact.rules.filter((r) => r.condition.urlFilter && staticFilters.has(r.condition.urlFilter));
+  ok('remote artifact is a true delta of the static ruleset', overlap.length === 0, `${overlap.length} duplicates`);
+}
+
 console.log(issues.length ? `\nVERIFY: FAILED (${issues.length})` : '\nVERIFY: OK');
 process.exitCode = issues.length ? 1 : 0;

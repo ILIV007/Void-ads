@@ -93,12 +93,58 @@
     }
   }
 
+  function renderUpdates(status) {
+    const u = status || {};
+    const note = $('update-note');
+    const stagedBox = $('update-staged');
+    if (!u.enabled) {
+      note.textContent = 'Updates are off. Enter an endpoint to enable them.';
+    } else if (u.applied) {
+      const when = new Date(u.applied.appliedAt || Date.now()).toLocaleString();
+      note.textContent = `Applied ${u.applied.count} rules from ${u.applied.endpoint} at ${when}. ` +
+        `${u.activeRules} remote rules active.`;
+    } else {
+      note.textContent = `No remote list applied. ${u.activeRules} remote rules active.`;
+    }
+
+    stagedBox.textContent = '';
+    if (!u.staged) { stagedBox.hidden = true; return; }
+    stagedBox.hidden = false;
+    const label = document.createElement('span');
+    label.className = 'limits';
+    label.textContent = `${u.staged.count} rules are waiting for your approval:`;
+    const apply = document.createElement('button');
+    apply.textContent = 'Apply';
+    apply.addEventListener('click', async () => {
+      const result = await send(M.UPDATE_APPLY);
+      if (result && result.ok === false) { note.textContent = `Refused: ${result.reason}`; return; }
+      await load();
+    });
+    const discard = document.createElement('button');
+    discard.className = 'ghost';
+    discard.textContent = 'Discard';
+    discard.addEventListener('click', async () => {
+      await send(M.UPDATE_CLEAR);
+      await load();
+    });
+    stagedBox.append(label, apply, discard);
+    for (const domain of u.staged.domains || []) {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = domain;
+      stagedBox.append(chip);
+    }
+  }
+
   async function load() {
     state = await send(M.STATE);
     renderIdentities();
     renderAllowlist();
     const status = await send(M.STATUS);
     $('export-note').textContent = `Mode: ${state.mode}. Static ruleset ${status.blockAds ? 'on' : 'off'}, ${status.dynamicRuleCount} dynamic allow rules.`;
+    const updates = await send(M.UPDATE_STATUS);
+    if (document.activeElement !== $('update-endpoint')) $('update-endpoint').value = updates.endpoint || '';
+    renderUpdates(updates);
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
@@ -117,6 +163,21 @@
       if (!domain) return;
       await send(M.ALLOW_ADD, { domain });
       $('allow-domain').value = '';
+      await load();
+    });
+
+    $('update-check').addEventListener('click', async () => {
+      const endpoint = $('update-endpoint').value.trim();
+      const pin = $('update-pin').value.trim();
+      $('update-note').textContent = 'Checking…';
+      const result = await send(M.UPDATE_CHECK, { endpoint, pin });
+      if (result && result.ok === false) {
+        $('update-note').textContent = `Refused: ${result.reason}`;
+        return;
+      }
+      if (result && result.applied) {
+        $('update-note').textContent = `Applied ${result.count} rules (sha256 verified).`;
+      }
       await load();
     });
 

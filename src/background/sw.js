@@ -2,9 +2,11 @@
 importScripts(
   '../shared/api.js',
   '../shared/messages.js',
+  '../shared/updates.js',
   'identities.js',
   'blocker.js',
   'bridge.js',
   'tracker.js',
+  'updater.js',
   'main.js'
 );

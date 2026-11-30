@@ -218,7 +218,7 @@ try {
     const popupStats = JSON.parse((await popup.send('Runtime.evaluate', {
       expression: `JSON.stringify({ hasPanel: !!document.getElementById('stats-block'), hasConsentToggle: !!document.getElementById('toggle-autoconsent'), hasWallToggle: !!document.getElementById('toggle-scriptlets') })`,      returnByValue: true
     })).result.value || '{}');
-    check('popup exposes v0.3 controls', popupStats.hasPanel && popupStats.hasConsentToggle && popupStats.hasWallToggle, JSON.stringify(popupStats));
+    check('popup exposes current controls', popupStats.hasPanel && popupStats.hasConsentToggle && popupStats.hasWallToggle, JSON.stringify(popupStats));
     popup.close();
   }
 

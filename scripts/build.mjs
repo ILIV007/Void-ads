@@ -3,10 +3,11 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const src = path.join(root, 'src');
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
 const base = {
   name: 'Void Ads',
-  version: '0.3.0',
+  version: pkg.version,
   description: 'Blocks ads, removes consent banners, and switches isolated identities.',
   manifest_version: 3,
   /* activeTab was dropped: <all_urls> host access already covers the clipboard
@@ -82,10 +83,11 @@ const firefox = {
   }
 };
 
-const copyTree = (from, to) => {
+const copyTree = (from, to, skip = []) => {
   for (const e of fs.readdirSync(from, { withFileTypes: true })) {
     const a = path.join(from, e.name), b = path.join(to, e.name);
-    if (e.isDirectory()) { fs.mkdirSync(b, { recursive: true }); copyTree(a, b); }
+    if (skip.includes(e.name)) continue;
+    if (e.isDirectory()) { fs.mkdirSync(b, { recursive: true }); copyTree(a, b, skip); }
     else fs.copyFileSync(a, b);
   }
 };
@@ -94,9 +96,11 @@ for (const [name, manifest] of Object.entries({ chrome, firefox })) {
   const out = path.join(root, 'dist', name);
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
-  copyTree(src, out);
+  /* background/sw.js is the Chrome MV3 entry point; Firefox loads the same
+     modules through manifest.background.scripts. */
+  copyTree(src, out, name === 'chrome' ? [] : ['sw.js']);
   fs.mkdirSync(path.join(out, 'rules'), { recursive: true });
   fs.copyFileSync(path.join(root, 'rules', 'void-ads.json'), path.join(out, 'rules', 'void-ads.json'));
   fs.writeFileSync(path.join(out, 'manifest.json'), JSON.stringify(manifest, null, 2));
-  console.log('built', path.relative(root, out));
+  console.log('built', path.relative(root, out), 'v' + manifest.version);
 }

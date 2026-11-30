@@ -1,6 +1,6 @@
 {
   "name": "void-ads",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Ad blocking, consent rejection and identity isolation in one lightweight browser extension",
   "type": "module",
   "scripts": {
@@ -8,10 +8,12 @@
     "build:filters": "node scripts/build-filters.mjs",
     "build:ext": "node scripts/build.mjs",
     "test": "node test/smoke.mjs",
-    "test:e2e": "node test/chrome-e2e.mjs"
+    "test:e2e": "node test/chrome-e2e.mjs",
+    "verify": "node scripts/verify.mjs",
+    "pretest": "node scripts/build-filters.mjs"
   },
   "license": "MIT",
-  "dependencies": {
-    "@ghostery/adblocker": "^2.20.3"
+  "devDependencies": {
+    "@adguard/agtree": "^4.4.0"
   }
 }

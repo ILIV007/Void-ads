@@ -1,316 +1,207 @@
-/* Void Ads v0.2 — build-time filter engine.
-   The @ghostery/adblocker engine (MPL-2.0) runs HERE, at build time, not in the
-   extension. It parses filter lists and emits:
-     1. rules/void-ads.json  — declarativeNetRequest rules (the blocking core)
-     2. src/content/generated-cosmetics.js — per-domain cosmetic selectors
-   The shipped extension carries only the compiled output: no parser, no
-   list-fetching, no engine code. This is why Void Ads stays ~130 KB while
-   Ghostery ships 12 MB of JS.
-
-   Usage: node scripts/build-filters.mjs [list-url-or-file ...]
-   Defaults to a curated built-in list when no arguments are given. */
+/* Void Ads — build-time filter compilation orchestrator.
+   Reads filters.config.json, parses every declared source with @adguard/agtree
+   (MIT), and delegates conversion to scripts/lib/filter-compiler.mjs. Only the
+   compiled output reaches dist/: no parser, no filter source, no network call. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-
-const require = createRequire(import.meta.url);
-const { FiltersEngine, Request } = require('@ghostery/adblocker');
+import crypto from 'node:crypto';
+import { RuleParser } from '@adguard/agtree';
+import { compileNetworkRules, compileCosmetics } from './lib/filter-compiler.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
+const config = JSON.parse(fs.readFileSync(path.join(root, 'filters.config.json'), 'utf8'));
 
-/* ---------- curated filter list ----------
-   A compact EasyList-style set covering the major ad/tracker networks.
-   Format is standard adblock filter syntax; the engine understands
-   network filters (||domain^), exceptions (@@), and cosmetics (##selector). */
-const BUILTIN_FILTERS = `
-||doubleclick.net^
-||googlesyndication.com^
-||googleadservices.com^
-||google-analytics.com^
-||googletagmanager.com^
-||googletagservices.com^
-||adservice.google.com^
-||2mdn.net^
-||pagead2.googlesyndication.com^
-||ads.youtube.com^
-||adnxs.com^
-||criteo.com^
-||criteo.net^
-||taboola.com^
-||outbrain.com^
-||adroll.com^
-||rubiconproject.com^
-||pubmatic.com^
-||openx.net^
-||casalemedia.com^
-||smartadserver.com^
-||teads.tv^
-||triplelift.com^
-||sharethrough.com^
-||yieldmo.com^
-||media.net^
-||amazon-adsystem.com^
-||scorecardresearch.com^
-||quantserve.com^
-||quantcount.com^
-||moatads.com^
-||adsrvr.org^
-||advertising.com^
-||serving-sys.com^
-||flashtalking.com^
-||adform.net^
-||bidswitch.net^
-||33across.com^
-||contextweb.com^
-||mathtag.com^
-||bluekai.com^
-||demdex.net^
-||everesttech.net^
-||krxd.net^
-||exelator.com^
-||agkn.com^
-||tapad.com^
-||liveramp.com^
-||rlcdn.com^
-||crwdcntrl.net^
-||adsymptotic.com^
-||simpli.fi^
-||hotjar.com^
-||mixpanel.com^
-||segment.com^
-||segment.io^
-||amplitude.com^
-||fullstory.com^
-||mouseflow.com^
-||luckyorange.com^
-||inspectlet.com^
-||smartlook.com^
-||clarity.ms^
-||heapanalytics.com^
-||branch.io^
-||appsflyer.com^
-||adjust.com^
-||kochava.com^
-||connect.facebook.net^
-||analytics.tiktok.com^
-||ads.linkedin.com^
-||snap.licdn.com^
-||static.ads-twitter.com^
-||bat.bing.com^
-||mc.yandex.ru^
-||an.yandex.ru^
-||top-fwz1.mail.ru^
-||propellerads.com^
-||popads.net^
-||adcash.com^
-||exoclick.com^
-||adsterra.com^
-||hilltopads.net^
-||clickadu.com^
-||zedo.com^
-||undertone.com^
-||sovrn.com^
-||gumgum.com^
-||districtm.io^
-||indexww.com^
-||turn.com^
-||adcolony.com^
-||unityads.unity3d.com^
-||applovin.com^
-||ironsrc.com^
-||vungle.com^
-||inmobi.com^
-||mobfox.com^
-||chartboost.com^
-||revcontent.com^
-||mgid.com^
-||zedo.com^
-||buysellads.com^
-||adspyglass.com^
-##.adsbygoogle
-##ins.adsbygoogle
-##[id^="google_ads_iframe"]
-##[id^="div-gpt-ad"]
-##[id*="google_ads"]
-##[class*="advertisement"]
-##[id*="advertisement"]
-##[data-ad-slot]
-##[data-ad-unit]
-##[data-google-query-id]
-##iframe[src*="doubleclick.net"]
-##iframe[src*="googlesyndication.com"]
-##[class*="sponsored-content"]
-##[class*="native-ad"]
-##[id^="taboola"]
-##[class*="taboola"]
-##[id^="outbrain"]
-##[class*="outbrain"]
-##[class*="ad-slot"]
-##[class*="ad-banner"]
-##[class*="ads-container"]
-##.ad-placeholder
-##.ad-wrapper
-##.ad-container
-##.ad-unit
-##.ad-label
-##.ad-title
-##.ad-text
-##.ad-description
-##.ad-badge
-##.ad-notice
-##[id^="ad_"]
-##[class^="ad_"]
-##.textads
-##.banner-ads
-##.banner-ad
-##.ad-frame
-##.ad-region
-##.ad-zone
-##.ad-space
-##.ad-panel
-##.ad-block
-##.ad-box
-##.ad-item
-##.ad-slot
-##.ad-slot-container
-##.ad-banner-container
-##.ad-container
-##.ad-wrapper
-##.ad-unit
-##.ad-widget
-##.ad-module
-##.ad-section
-##.ad-area
-##.ad-region
-##.ad-layout
-##.ad-grid
-##.ad-flex
-##.ad-flex-banner
-##.ad-leaderboard
-##.ad-skyscraper
-##.ad-rectangle
-##.ad-square
-##.ad-halfpage
-##.ad-large
-##.ad-medium
-##.ad-small
-##.ad-wide
-##.ad-tall
-##.ad-vertical
-##.ad-horizontal
-`;
+const sha256 = (data) => crypto.createHash('sha256').update(data).digest('hex');
 
-async function loadLists(sources) {
-  if (!sources.length) return BUILTIN_FILTERS;
+async function readSource(source) {
+  let text;
+  if (source.type === 'url') {
+    const response = await fetch(source.url, { signal: AbortSignal.timeout(30000) });
+    if (!response.ok) throw new Error(`${source.id}: HTTP ${response.status}`);
+    text = await response.text();
+  } else if (source.type === 'inline') {
+    text = source.text || '';
+  } else {
+    text = fs.readFileSync(path.join(root, source.path), 'utf8');
+  }
+  if (source.sha256 && sha256(text) !== source.sha256) {
+    throw new Error(`${source.id}: checksum mismatch, expected ${source.sha256}`);
+  }
+  return text;
+}
+
+async function loadSources(sources) {
   const parts = [];
+  const fingerprints = [];
   for (const source of sources) {
-    if (source.startsWith('http')) {
-      const res = await fetch(source);
-      if (!res.ok) throw new Error(`fetch ${source}: ${res.status}`);
-      parts.push(await res.text());
-    } else {
-      parts.push(fs.readFileSync(source, 'utf8'));
+    try {
+      const text = await readSource(source);
+      parts.push(text);
+      fingerprints.push({ id: source.id, bytes: Buffer.byteLength(text), sha256: sha256(text) });
+    } catch (error) {
+      if (source.required) throw error;
+      console.warn(`skipping optional source ${source.id}: ${error.message}`);
     }
   }
-  return parts.join('\n');
+  return { text: parts.join('\n'), fingerprints };
 }
 
-/* ---------- network filters -> DNR rules ---------- */
-function toDnrRules(engine) {
-  const rules = [];
-  let id = 1;
-  const RESOURCE_TYPES = ['main_frame', 'sub_frame', 'stylesheet', 'script', 'image', 'font', 'object', 'xmlhttprequest', 'ping', 'csp_report', 'media', 'websocket', 'other'];
-
-  const filters = engine.getFilters().networkFilters;
-  for (const filter of filters) {
-    if (!filter.isNetworkFilter()) continue;
-    const str = filter.toString();
-
-    /* Only plain domain-block filters convert to DNR cleanly.
-       Regex, $redirect, $csp, $removeparam, and exception filters need
-       runtime logic the declarative engine does not have. */
-    const domainMatch = str.match(/^\|\|([a-z0-9.-]+\.[a-z]{2,})\^?/);
-    if (!domainMatch) continue;
-    const domain = domainMatch[1];
-    if (domain.length < 4 || domain.includes('*')) continue;
-
-    rules.push({
-      id: id++,
-      priority: 1,
-      action: { type: 'block' },
-      condition: {
-        urlFilter: `||${domain}^`,
-        resourceTypes: RESOURCE_TYPES
-      }
-    });
-    if (rules.length >= 29500) break; /* Chrome static cap: 30k */
+/* Header lines, comments and preprocessor directives are not rules.
+   `#` alone starts cosmetic rules (`##.ad`), so only the preprocessor forms
+   are dropped here. */
+const PREPROCESSOR = /^#(if|else|endif|include|exclude)\b/;
+function ruleLines(text) {
+  const out = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('!') || line.startsWith('[')) continue;
+    if (PREPROCESSOR.test(line)) continue;
+    out.push(line);
   }
-  return rules;
+  return out;
 }
 
-/* ---------- cosmetic filters -> per-domain selector map ---------- */
-function toCosmeticMap(engine) {
-  /* The engine's cosmetic index is keyed by domain; we walk the raw filters
-     and build a compact { domain: [selectors] } map. Generic selectors
-     (no domain prefix) apply everywhere. */
-  const map = {};
-  const generic = [];
+/* Comma is both the modifier separator and the domain-list separator, and real
+   lists use `$domain=a.com,b.com`. Join the comma-separated tail of a domain
+   modifier, then switch to `|` so the parser sees one unambiguous value. */
+const KNOWN_MODIFIERS = new Set([
+  'domain', 'denyallow', 'important', 'third-party', '3p', 'first-party', '1p',
+  'document', 'doc', 'subdocument', 'frame', 'stylesheet', 'css', 'script',
+  'image', 'font', 'object', 'xmlhttprequest', 'xhr', 'ping', 'beacon', 'media',
+  'websocket', 'other', 'csp', 'redirect', 'redirect-rule', 'removeparam',
+  'queryprune', 'replace', 'header', 'cookie', 'permissions', 'method',
+  'urltransform', 'urlblock', 'popup', 'empty', 'mp4', 'webfilter', 'webrtc',
+  'genericblock', 'generichide', 'elemhide', 'specifichide', 'jsinject',
+  'content', 'badfilter', 'inline-script', 'inline-font', 'stealth'
+]);
 
-  const cosmeticFilters = engine.getFilters().cosmeticFilters;
-  for (const filter of cosmeticFilters) {
-    if (!filter.isCosmeticFilter()) continue;
-    const str = filter.toString();
-    /* format: [domain1,domain2##]selector  or  ##selector */
-    const parts = str.split('##');
-    const selector = parts[parts.length - 1].trim();
-    if (!selector || selector.length > 300) continue;
-    const domainPart = parts.length > 1 ? parts[0].replace(/^~/g, '') : '';
-    if (!domainPart) {
-      generic.push(selector);
-    } else {
-      for (const domain of domainPart.split(',')) {
-        const clean = domain.trim().replace(/^~/g, '');
-        if (!clean) continue;
-        if (!map[clean]) map[clean] = [];
-        if (!map[clean].includes(selector)) map[clean].push(selector);
+const modifierKey = (token) =>
+  (token.includes('=') ? token.slice(0, token.indexOf('=')) : token)
+    .replace(/^~/, '').trim().toLowerCase();
+
+function normalizeOptions(optionsText) {
+  const tokens = optionsText.split(',');
+  const out = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i].trim();
+    const equals = token.indexOf('=');
+    const key = modifierKey(token);
+    if ((key === 'domain' || key === 'denyallow') && equals >= 0) {
+      let value = token.slice(equals + 1);
+      while (i + 1 < tokens.length) {
+        const next = tokens[i + 1].trim();
+        if (!next) { i++; continue; }
+        const nextKey = modifierKey(next);
+        if (KNOWN_MODIFIERS.has(nextKey)) break;
+        value += '|' + next;
+        i++;
       }
+      out.push(token.slice(0, equals + 1) + value);
+      continue;
     }
+    out.push(token);
   }
-  return { generic, map };
+  return out.join(',');
+}
+
+function normalizeLine(line) {
+  const dollar = line.indexOf('$');
+  if (dollar < 0) return line;
+  return line.slice(0, dollar + 1) + normalizeOptions(line.slice(dollar + 1));
+}
+
+function partition(lines) {
+  const network = [];
+  const cosmetic = [];
+  const invalid = [];
+  for (const line of lines) {
+    let tree;
+    try {
+      tree = RuleParser.parse(normalizeLine(line));
+    } catch (error) {
+      invalid.push({ line, reason: `parse error: ${error.message}` });
+      continue;
+    }
+    if (!tree) { invalid.push({ line, reason: 'unparsed' }); continue; }
+    if (tree.category === 'Network') network.push(tree);
+    else if (tree.category === 'Cosmetic') cosmetic.push(tree);
+    else if (tree.category === 'Comment') continue;
+    else invalid.push({ line, reason: `unsupported category: ${tree.category}` });
+  }
+  return { network, cosmetic, invalid };
+}
+
+function writeIfChanged(file, content) {
+  const absolute = path.join(root, file);
+  fs.mkdirSync(path.dirname(absolute), { recursive: true });
+  if (fs.existsSync(absolute) && fs.readFileSync(absolute, 'utf8') === content) return false;
+  fs.writeFileSync(absolute, content);
+  return true;
 }
 
 async function main() {
-  const sources = process.argv.slice(2);
-  console.log(`parsing ${sources.length || 'built-in'} filter source(s)…`);
-  const text = await loadLists(sources);
+  const { text, fingerprints } = await loadSources(config.sources);
+  const lines = ruleLines(text);
+  console.log(`loaded ${config.sources.length} source(s), ${lines.length} rule lines`);
 
-  const engine = FiltersEngine.parse(text, { debug: false });
-  const counts = {
-    network: engine.getFilters().networkFilters.length,
-    cosmetic: engine.getFilters().cosmeticFilters.length
+  const { network, cosmetic, invalid } = partition(lines);
+  console.log(`parsed ${network.length} network + ${cosmetic.length} cosmetic, ${invalid.length} unparsed`);
+
+  const { rules, skipped, stats } = compileNetworkRules(network, config.compiler);
+  const capped = rules.slice(0, config.limits.maxStaticRules);
+
+  const compiledCosmetics = compileCosmetics(cosmetic);
+  const limit = config.limits.maxSelectorLength;
+  const generic = compiledCosmetics.generic.filter((s) => s.length <= limit);
+  const map = {};
+  for (const [domain, selectors] of Object.entries(compiledCosmetics.map)) {
+    const kept = selectors.filter((s) => s.length <= limit);
+    if (kept.length) map[domain] = kept;
+  }
+
+  const rulesJson = JSON.stringify(capped);
+  const cosmeticsJs = '/* AUTO-GENERATED by scripts/build-filters.mjs — do not edit.\n' +
+    `   ${generic.length} generic selectors, ${Object.keys(map).length} domain entries.\n` +
+    '   Regenerate with: npm run build:filters */\n' +
+    `globalThis.VoidCosmetics = ${JSON.stringify({ generic, map })};\n`;
+
+  const changedRules = writeIfChanged(config.outputs.rules, rulesJson);
+  const changedCosmetics = writeIfChanged(config.outputs.cosmetics, cosmeticsJs);
+
+  const skipCounts = {};
+  for (const entry of [...invalid, ...skipped]) {
+    const key = entry.reason;
+    skipCounts[key] = (skipCounts[key] || 0) + 1;
+  }
+
+  const buildInfo = {
+    generator: 'void-ads-build-filters/2',
+    parser: '@adguard/agtree (MIT)',
+    generatedAt: new Date().toISOString(),
+    sources: fingerprints,
+    counts: {
+      ruleLines: lines.length,
+      networkRules: network.length,
+      cosmeticRules: cosmetic.length,
+      unparsed: invalid.length,
+      emittedRules: capped.length,
+      skippedRules: skipped.length,
+      genericSelectors: generic.length,
+      domainEntries: Object.keys(map).length
+    },
+    compilerStats: stats,
+    skipReasons: skipCounts,
+    sha256: { rules: sha256(rulesJson), cosmetics: sha256(cosmeticsJs) }
   };
-  console.log(`parsed: ${counts.network} network filters, ${counts.cosmetic} cosmetic filters`);
+  fs.mkdirSync(path.dirname(path.join(root, config.outputs.buildInfo)), { recursive: true });
+  fs.writeFileSync(path.join(root, config.outputs.buildInfo), JSON.stringify(buildInfo, null, 2) + '\n');
 
-  /* DNR rules */
-  const rules = toDnrRules(engine);
-  const rulesPath = path.join(root, 'rules', 'void-ads.json');
-  fs.mkdirSync(path.dirname(rulesPath), { recursive: true });
-  fs.writeFileSync(rulesPath, JSON.stringify(rules));
-  console.log(`wrote ${rules.length} DNR rules → ${path.relative(root, rulesPath)} (${(fs.statSync(rulesPath).size / 1024).toFixed(1)} KB)`);
-
-  /* cosmetic selectors */
-  const { generic, map } = toCosmeticMap(engine);
-  const domains = Object.keys(map).length;
-  const cosmeticModule = `/* AUTO-GENERATED by scripts/build-filters.mjs — do not edit.
-   ${generic.length} generic selectors, ${domains} domain-specific entries.
-   Regenerate with: node scripts/build-filters.mjs */
-globalThis.VoidCosmetics = ${JSON.stringify({ generic, map })};
-`;
-  const cosmeticPath = path.join(root, 'src', 'content', 'generated-cosmetics.js');
-  fs.writeFileSync(cosmeticPath, cosmeticModule);
-  console.log(`wrote ${generic.length} generic + ${domains} domain selectors → ${path.relative(root, cosmeticPath)} (${(fs.statSync(cosmeticPath).size / 1024).toFixed(1)} KB)`);
-
+  console.log(`rules: ${capped.length} emitted (${stats.block} block, ${stats.allow} allow, ${stats.regex} regex), ` +
+    `${skipped.length} skipped${changedRules ? '' : ' [unchanged]'}`);
+  console.log(`cosmetics: ${generic.length} generic + ${Object.keys(map).length} domains${changedCosmetics ? '' : ' [unchanged]'}`);
+  if (Object.keys(skipCounts).length) console.log(`skip reasons: ${JSON.stringify(skipCounts)}`);
   console.log('done.');
 }
 
-main().catch((err) => { console.error(err); process.exit(1); });
+main().catch((error) => { console.error(error); process.exitCode = 1; });

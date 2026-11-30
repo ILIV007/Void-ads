@@ -1,0 +1,36 @@
+{
+  "generator": "void-ads-build-filters/2",
+  "parser": "@adguard/agtree (MIT)",
+  "generatedAt": "2026-11-30T05:38:03.103Z",
+  "sources": [
+    {
+      "id": "core",
+      "bytes": 3928,
+      "sha256": "4a253048ee17de8de8c09de546ded632d74677617d691144cc4267b1bb5af77f"
+    }
+  ],
+  "counts": {
+    "ruleLines": 184,
+    "networkRules": 112,
+    "cosmeticRules": 69,
+    "unparsed": 0,
+    "emittedRules": 112,
+    "skippedRules": 0,
+    "genericSelectors": 66,
+    "domainEntries": 3
+  },
+  "compilerStats": {
+    "total": 112,
+    "emitted": 112,
+    "allow": 2,
+    "block": 110,
+    "regex": 1,
+    "skipped": 0,
+    "truncated": false
+  },
+  "skipReasons": {},
+  "sha256": {
+    "rules": "f83290830572feb9c3a98755d7f54d764cd582ce097b20c8d2d856d573df5bd1",
+    "cosmetics": "8b41b773438c8dfb11c007b97aed5b39853213b07565e406f1f8ce2838c618e4"
+  }
+}

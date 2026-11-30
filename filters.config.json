@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "description": "Declarative build recipe for Void Ads. Every source is compiled offline; the extension never fetches or parses filter lists at runtime.",
+  "sources": [
+    {
+      "id": "core",
+      "type": "file",
+      "path": "filters/core.txt",
+      "required": true
+    }
+  ],
+  "outputs": {
+    "rules": "rules/void-ads.json",
+    "cosmetics": "src/content/generated-cosmetics.js",
+    "buildInfo": "rules/build-info.json"
+  },
+  "limits": {
+    "maxStaticRules": 29500,
+    "maxSelectorLength": 300
+  },
+  "compiler": {
+    "allowExceptions": true,
+    "allowRegex": true,
+    "skipCategories": ["redirect", "csp", "removeparam", "scriptlet"]
+  }
+}

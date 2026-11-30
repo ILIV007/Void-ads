@@ -67,11 +67,6 @@
     if (active) await api.action.setBadgeBackgroundColor({ color: active.colorHex || '#2F2926' });
   }
 
-  async function listIdentities() {
-    const st = await getState();
-    return { identities: st.identities, activeIdentityId: st.activeIdentityId, canContainers: hasContainers };
-  }
-
   async function createIdentity(name, colorKey) {
     const st = await getState();
     const clean = String(name || '').trim().slice(0, 24) || `Identity ${st.identities.length + 1}`;
@@ -184,7 +179,7 @@
   }
 
   globalThis.VoidIdentity = {
-    listIdentities, createIdentity, switchTo, saveActiveJar,
+    createIdentity, switchTo, saveActiveJar,
     renameIdentity, deleteIdentity, nextIdentity, badge, captureJar, applyJar
   };
 })();

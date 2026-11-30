@@ -5,7 +5,7 @@ Statuses: `yes` / `partial` / `no` / `n/a`.
 
 ## Matrix
 
-| Capability | AdsPower Assistant | Ghostery 10.6.14 | Void Ads v0.1 |
+| Capability | AdsPower Assistant | Ghostery 10.6.14 | Void Ads v0.4 |
 |---|---|---|---|
 | Ad/tracker request blocking | no | yes | partial |
 | Cosmetic element hiding | no | yes | partial |
@@ -15,7 +15,7 @@ Statuses: `yes` / `partial` / `no` / `n/a`.
 | Clipboard commands (Ctrl+Shift+4/5) | yes | no | yes |
 | Context-menu actions | yes | no | yes |
 | Element picker | no | yes | partial |
-| Filter-list engine | no | yes | yes |
+| Filter-list engine (build time) | no | yes | yes |
 | Scriptlet injection | no | yes | partial |
 | Anti-adblock circumvention (MAIN world) | no | yes | partial |
 | Cookie-banner autoconsent | no | yes | partial |
@@ -28,9 +28,9 @@ Statuses: `yes` / `partial` / `no` / `n/a`.
 
 ### Notes on the cells
 
-- **Ad/tracker request blocking** — Void Ads: 104 static DNR rules compiled from EasyList-style filter syntax by `@ghostery/adblocker` at build time. Ghostery runs the same engine at runtime with remote subscriptions. Void Ads blocks the domains in its compiled list; it does not refresh lists from the network.
-- **Cosmetic element hiding** — Void Ads: a compiled selector map from the same filter list plus a right-click picker persisted per host. Ghostery generates selectors at runtime from its subscriptions.
-- **Filter-list engine** — present in Void Ads as a build-time compile step, not a runtime parser. Custom sources can be passed to `node scripts/build-filters.mjs <file-or-url>`.
+- **Ad/tracker request blocking** — Void Ads: 112 static DNR rules (110 block, 2 allow, 1 regex) compiled from adblock syntax at build time. Ghostery parses its subscriptions inside the extension at runtime. Void Ads ships the compiled result and refreshes nothing from the network.
+- **Cosmetic element hiding** — Void Ads: 66 generic selectors plus 3 domain-scoped entries, compiled from the same source, plus a right-click picker persisted per host. Ghostery generates selectors at runtime from its subscriptions.
+- **Filter-list engine** — present in Void Ads as a build-time compile step (`@adguard/agtree`, MIT), not a runtime parser. Sources are declared in `filters.config.json`; each may be a file, a URL, or inline text, optionally pinned with a `sha256`.
 - **Scriptlet injection / anti-adblock** — Void Ads ships one curated MAIN-world scriptlet that removes explicit adblock-wall overlays. Ghostery ships a full scriptlet library with many site-specific patches.
 - **Cookie-banner autoconsent** — Void Ads clicks a curated set of "reject all" buttons once per host, locally. Ghostery runs a full CMP state machine with remote rules.
 - **Tracker panel** — Void Ads reads Chrome's own `getMatchedRules()` log to show a per-tab blocked count. No telemetry is collected or sent.
@@ -43,7 +43,7 @@ Statuses: `yes` / `partial` / `no` / `n/a`.
 
 ## The 4 gaps that remain — ranked by user value per line of code
 
-1. **Remote filter-list refresh.** The MPL-2.0 engine now compiles lists at build time, so the runtime parser is gone. What is still missing is a pinned, checksummed refresh path inside the extension. Deliberately deferred: a remote list is a remote code surface and a size increase.
+1. **Remote filter-list refresh.** Lists compile at build time, so no runtime parser exists. What is still missing is a pinned, checksummed refresh path inside the extension. Deliberately deferred: a remote list is a remote code surface and a size increase.
 2. **Full scriptlet library.** Void Ads handles explicit adblock-wall overlays with one curated MAIN-world scriptlet. Ghostery carries site-specific patches for much more elaborate cases. Expanding this means shipping and maintaining a scriptlet corpus, which is what made Ghostery 12 MB.
 3. **Full CMP autoconsent state machine.** Void Ads rejects a curated set of banners once per host. Ghostery tracks consent state, preference dialogs and re-prompts across a much larger CMP catalogue.
 4. **Per-tab counts on Firefox.** Chrome exposes `declarativeNetRequest.getMatchedRules()`; Firefox MV3 does not. The panel is hidden on Firefox rather than showing a fabricated number.
@@ -56,4 +56,4 @@ Statuses: `yes` / `partial` / `no` / `n/a`.
 
 ## Weight statement
 
-Void Ads v0.3 ships **~46 KB of JS + ~25 KB rules (104 DNR rules) ≈ 134 KB installed**, versus Ghostery's ~12 MB of JS and the ABP reference at ~329 MB — roughly **1/90th of Ghostery and 1/2450th of ABP**. The `@ghostery/adblocker` engine is a build-only dependency; it never enters `dist/`.
+Void Ads v0.4 ships **~46 KB of JS + ~12 KB of compiled data ≈ 81 KB installed on Chrome and 69 KB on Firefox**, versus Ghostery's ~12 MB of JS and the ABP reference at ~329 MB — roughly **1/150th of Ghostery and 1/4000th of ABP**. The parser is a dev dependency and never enters `dist/`; `npm run verify` fails if it does.

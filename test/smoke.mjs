@@ -169,7 +169,13 @@ const rules_json = JSON.parse(fs.readFileSync(path.join(root, 'rules/void-ads.js
 assert('ruleset ids unique', new Set(ids).size === ids.length);
 assert('ruleset ids start at 1 and contiguous', ids[0] === 1 && ids[ids.length - 1] === ids.length);
 assert('ruleset under 30000 cap', rules_json.length < 30000, String(rules_json.length));
-assert('every rule has a condition and action', rules_json.every((r) => r.action && r.action.type === 'block' && r.condition.urlFilter));
+assert('every rule has a condition and action', rules_json.every((r) => r.action && r.condition));
+assert('every rule is expressible', rules_json.every((r) =>
+  r.action.type === 'allow' || r.condition.urlFilter || r.condition.regexFilter));
+assert('allow rules outrank block rules',
+  rules_json.filter((r) => r.action.type === 'allow').every((r) => r.priority >= 3));
+assert('rule priority spread is sane',
+  rules_json.every((r) => r.priority >= 1 && r.priority <= 4));
 
 /* tracker stats: only static blocking rule ids count; dynamic allow rules must not */
 matchedRules.push(

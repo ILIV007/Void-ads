@@ -7,6 +7,8 @@
     SWITCH: 'va:switch',
     SAVE_JAR: 'va:save-jar',
     TOGGLE: 'va:toggle',
+    PAUSE: 'va:pause',
+    RESUME: 'va:resume',
     ALLOW_ADD: 'va:allow-add',
     ALLOW_REMOVE: 'va:allow-remove',
     STATUS: 'va:status',

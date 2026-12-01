@@ -93,6 +93,79 @@
     return { ok: true, selector, total: list.length };
   }
 
+  /* ---------- interactive picker ----------
+     Ghostery calls this "block similar elements". Right-click only captures the
+     element that happens to be under the cursor; this mode lets the user aim.
+     It runs entirely in the page: hover highlights, click saves, Esc cancels. */
+  let picking = false;
+  let hovered = null;
+  let previousOutline = '';
+  let previousCursor = '';
+
+  function clearHighlight() {
+    if (!hovered) return;
+    try { hovered.style.outline = previousOutline; } catch (_) { /* gone */ }
+    hovered = null;
+  }
+
+  function highlight(element) {
+    if (element === hovered) return;
+    clearHighlight();
+    if (!element || element.nodeType !== 1) return;
+    if (!selectorFor(element)) return;
+    previousOutline = element.style.outline;
+    element.style.outline = '2px solid #FF6B4A';
+    hovered = element;
+  }
+
+  async function commitPick(element) {
+    const selector = selectorFor(element);
+    if (!selector) return { ok: false, reason: 'no stable selector for that element' };
+    const host = location.hostname;
+    const stored = await api.storage.local.get(['hidden']);
+    const hidden = stored.hidden || {};
+    const list = Array.from(new Set([...(hidden[host] || []), selector])).slice(0, 200);
+    hidden[host] = list;
+    await api.storage.local.set({ hidden });
+    paintHidden(list);
+    return { ok: true, selector, total: list.length };
+  }
+
+  function stopPicker() {
+    if (!picking) return;
+    picking = false;
+    clearHighlight();
+    try { document.body.style.cursor = previousCursor; } catch (_) {}
+    document.removeEventListener('mousemove', onPickMove, true);
+    document.removeEventListener('click', onPickClick, true);
+    document.removeEventListener('keydown', onPickKey, true);
+  }
+
+  function onPickMove(event) { highlight(event.target); }
+
+  function onPickKey(event) {
+    if (event.key === 'Escape') { event.preventDefault(); stopPicker(); }
+  }
+
+  function onPickClick(event) {
+    if (!picking) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const target = event.target;
+    stopPicker();
+    commitPick(target).catch(() => {});
+  }
+
+  function startPicker() {
+    if (picking) return { ok: true, already: true };
+    picking = true;
+    try { previousCursor = document.body.style.cursor; document.body.style.cursor = 'crosshair'; } catch (_) {}
+    document.addEventListener('mousemove', onPickMove, true);
+    document.addEventListener('click', onPickClick, true);
+    document.addEventListener('keydown', onPickKey, true);
+    return { ok: true };
+  }
+
   async function init() {
     try {
       const { settings } = await getState();
@@ -103,11 +176,18 @@
   }
 
   api.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (!message || message.type !== 'va:hide-element') return false;
-    hideLastTarget()
-      .then((result) => sendResponse(result))
-      .catch((err) => sendResponse({ ok: false, reason: String(err && err.message || err) }));
-    return true;
+    if (!message) return false;
+    if (message.type === 'va:hide-element') {
+      hideLastTarget()
+        .then((result) => sendResponse(result))
+        .catch((err) => sendResponse({ ok: false, reason: String(err && err.message || err) }));
+      return true;
+    }
+    if (message.type === 'va:start-picker') {
+      sendResponse(startPicker());
+      return false;
+    }
+    return false;
   });
 
   api.storage.onChanged.addListener((changes, area) => {

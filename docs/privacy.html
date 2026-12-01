@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy — Void Ads</title>
+<meta name="description" content="What Void Ads stores on your device, the single case in which it makes a network request, and how to delete everything.">
+<link rel="icon" href="brand/icon128.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <svg class="mark" viewBox="0 0 512 512" aria-hidden="true">
+        <path d="M 222 400 A 166 166 0 1 1 290 400" fill="none" stroke="currentColor" stroke-width="37" stroke-linecap="round"/>
+        <path d="M 256 160 L 320 183 Q 328 186 328 195 L 328 253 Q 328 292 256 326 Q 184 292 184 253 L 184 195 Q 184 186 192 183 Z" fill="currentColor"/>
+      </svg>
+      Void Ads
+    </a>
+    <div class="links">
+      <a href="index.html">Home</a>
+      <a href="docs.html">Docs</a>
+      <a href="privacy.html" aria-current="page">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a class="cta" href="https://github.com/ILIV007/Void-ads">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero slim">
+  <div class="wrap" style="text-align:left">
+    <h1>Privacy policy</h1>
+    <p class="meta">Last updated 2026-12-01 · applies to Void Ads 0.6.0 and later</p>
+  </div>
+</header>
+
+<section style="padding-top:26px">
+  <div class="wrap">
+    <div class="prose">
+
+      <div class="note">
+        <strong>The short version.</strong> Void Ads has no server, no account and no analytics. It stores
+        its data in your browser's extension storage, on your device. It never sends your browsing history,
+        your cookies, the pages you read or the elements you hide anywhere. The only network request it can
+        make is a download from a filter-update URL <em>you</em> typed in, and that is off until you set one.
+      </div>
+
+      <p>
+        This policy describes what the extension actually does, checked against the shipped source code
+        rather than written first and implemented later. If the code and this page ever disagree, the code is
+        the bug and the difference gets fixed.
+      </p>
+
+      <h2 id="collect">1. What is stored, and where</h2>
+      <p>
+        Everything below lives in <span class="mono">browser.storage.local</span> inside your browser
+        profile. It is not synced to any account, not uploaded, and not readable by any website.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Stored item</th><th>Why it exists</th></tr></thead>
+          <tbody>
+            <tr><td>Settings</td><td>The six protection switches and your theme choice.</td></tr>
+            <tr><td>Identities</td><td>The names you gave your sessions, their colours, their counters, and the container id on Firefox.</td></tr>
+            <tr><td>Cookie jars</td><td>For each identity, the cookies it held: name, value, domain, path, expiry, and the secure / http-only / host-only flags. This is how switching sessions works on Chrome.</td></tr>
+            <tr><td>Allowlist</td><td>The domains you switched protection off for.</td></tr>
+            <tr><td>Pause timestamps</td><td>Which host is paused and until when.</td></tr>
+            <tr><td>Hidden elements</td><td>The CSS selectors you chose with the picker, per host, capped at 200 per host.</td></tr>
+            <tr><td>Consent memory</td><td>The hosts where a cookie banner was already rejected, so it is not clicked twice.</td></tr>
+            <tr><td>Update settings</td><td>The filter-update URL you entered, its optional sha256 pin, and the rules last fetched from it.</td></tr>
+            <tr><td>Clipboard slots</td><td>Per identity, the text you copied with the shortcut, until you overwrite or clear it.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="cookies">2. Cookies</h2>
+      <p>
+        Void Ads asks for the <span class="mono">cookies</span> permission because session isolation is
+        impossible without it. It reads cookies only for domains one of your identities has touched, it
+        writes them back only when you switch identity, and it <strong>never transmits a cookie anywhere</strong>.
+      </p>
+      <div class="note">
+        <strong>On Chrome, switching identities deletes and restores cookies.</strong> That is the mechanism,
+        not a side effect: the current identity's cookies are captured, the domains in scope are cleared, and
+        the target identity's cookies are written back. Cookies for those domains that no identity had stored
+        are lost. On Firefox nothing is deleted — identities are real containers.
+      </div>
+
+      <h2 id="network">3. The one network request</h2>
+      <p>
+        The extension itself makes no requests: no telemetry, no crash reporting, no update pings, no
+        remote configuration, no remote code. There is exactly one code path that can reach the network —
+        <span class="mono">fetch</span> in the updater — and it runs only when:
+      </p>
+      <ul>
+        <li>you have entered a filter-update endpoint in the settings, and</li>
+        <li>you press <em>Check now</em> or <em>Apply</em>.</li>
+      </ul>
+      <p>
+        That request is a plain <span class="mono">GET</span> to the URL you typed. It carries no identifiers
+        beyond what any HTTP request carries: your IP address, your browser's user agent, and the default
+        headers your browser sends. The operator of that URL sees those, exactly as any web server would. Use
+        an endpoint you trust; leaving the field empty means nothing is ever fetched.
+      </p>
+
+      <h2 id="pages">4. Page content</h2>
+      <p>
+        Content scripts run on pages you visit, because that is how element hiding, cookie-banner rejection
+        and adblock-wall removal work. They read the page's DOM to match selectors, and they click reject
+        buttons you would otherwise click yourself. What they derive from the page — a host name, a CSS
+        selector, a "banner already rejected" flag — is stored locally. Page content, form values, keystrokes
+        and page text are never collected or transmitted.
+      </p>
+      <p>
+        The clipboard bridge is the one exception to "never reads page content": when you press
+        <span class="mono">Ctrl+Shift+4</span>, the text you have selected is copied into that identity's slot.
+        That is the whole feature, and it only happens on that keystroke.
+      </p>
+
+      <h2 id="permissions">5. Why each permission is requested</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Permission</th><th>Used for</th></tr></thead>
+          <tbody>
+            <tr><td><span class="mono">storage</span></td><td>keeping everything listed in section 1 on your device</td></tr>
+            <tr><td><span class="mono">cookies</span></td><td>capturing, clearing and restoring an identity's session</td></tr>
+            <tr><td><span class="mono">declarativeNetRequest</span></td><td>applying the compiled blocking rules and the per-site allow rules</td></tr>
+            <tr><td><span class="mono">declarativeNetRequestFeedback</span></td><td>reading the matched-rule log so the popup can show a real count</td></tr>
+            <tr><td><span class="mono">scripting</span></td><td>injecting the element picker and the MAIN-world scriptlet</td></tr>
+            <tr><td><span class="mono">tabs</span></td><td>knowing which site the popup is describing, and switching identity per tab</td></tr>
+            <tr><td><span class="mono">contextMenus</span></td><td>the right-click "hide this element" entry</td></tr>
+            <tr><td><span class="mono">&lt;all_urls&gt;</span></td><td>blocking and hiding apply to whatever site you are on; there is no narrower set that works</td></tr>
+            <tr><td><span class="mono">contextualIdentities</span> (Firefox only)</td><td>real containers for identities</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <span class="mono">activeTab</span> is deliberately not requested. There is no
+        <span class="mono">webRequest</span> permission, no <span class="mono">history</span>, no
+        <span class="mono">bookmarks</span>, and no host permission beyond the one blocking needs.
+      </p>
+
+      <h2 id="third-parties">6. Third parties</h2>
+      <ul>
+        <li><strong>Nobody, from inside the extension.</strong> No analytics service, no advertising network,
+          no crash reporter, no AI service, no payment processor.</li>
+        <li><strong>GitHub</strong> hosts the source, the release downloads and this website. GitHub may log
+          your IP address when you download a file or open these pages; that is governed by GitHub's own
+          privacy statement, not by this one.</li>
+        <li><strong>The filter-update host</strong>, if and only if you configure one. It is a URL you choose,
+          and it sees the request described in section 3.</li>
+      </ul>
+
+      <h2 id="children">7. Children</h2>
+      <p>
+        Void Ads is a browser utility aimed at adults managing their own sessions. It is not directed at
+        children, it has no accounts, and it collects nothing that could identify a person. There is nothing
+        to age-gate because there is nothing to collect.
+      </p>
+
+      <h2 id="retention">8. How long it is kept, and how to delete it</h2>
+      <ul>
+        <li>Everything is kept until you delete it. There is no server-side copy to expire.</li>
+        <li><strong>Settings → Data → Clear</strong> wipes identities, cookie jars, the allowlist, hidden
+          elements, pauses, consent memory, the update endpoint and the pin.</li>
+        <li><strong>Removing the extension</strong> deletes all of it, because extension storage is removed
+          with the extension.</li>
+        <li>Cookies in your browser are your browser's, not the extension's. Void Ads stores copies of them
+          in identity jars; clearing those jars does not clear the browser's own cookie store, and uninstalling
+          does not either.</li>
+      </ul>
+
+      <h2 id="rights">9. Your choices</h2>
+      <p>
+        Because nothing is transmitted and nothing is stored off your device, the practical rights a privacy
+        law gives you — access, correction, deletion, portability — are all served locally:
+      </p>
+      <ul>
+        <li><strong>Access and portability:</strong> Settings → Data → Export JSON produces the complete
+          record in one file.</li>
+        <li><strong>Correction:</strong> every stored item is editable in the settings page.</li>
+        <li><strong>Deletion:</strong> Clear, or uninstall.</li>
+        <li><strong>Objection:</strong> uninstall. There is no processing to object to beyond the local
+          storage described above.</li>
+      </ul>
+
+      <h2 id="changes">10. Changes to this policy</h2>
+      <p>
+        If a future version stores something new, this page changes in the same commit that adds it, and the
+        date at the top moves. The repository history is the audit trail: every change to this policy is
+        visible next to the code change that required it.
+      </p>
+
+      <h2 id="contact">11. Contact</h2>
+      <p>
+        Open an issue at
+        <a href="https://github.com/ILIV007/Void-ads/issues">github.com/ILIV007/Void-ads/issues</a>.
+        There is no support email, because there is no company behind this — it is a single-developer
+        project published under the MIT licence.
+      </p>
+
+      <div class="note">
+        <strong>Not legal advice.</strong> This page describes the software's behaviour as accurately as the
+        author can. Which statutes apply to you depends on where you and the author are, and that is a
+        question for a lawyer, not for a README.
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>MIT licensed.</span>
+    <a href="index.html">Home</a>
+    <a href="docs.html">Docs</a>
+    <a href="terms.html">Terms</a>
+    <a href="https://github.com/ILIV007/Void-ads">Source</a>
+    <span class="spacer mono">Void Ads</span>
+  </div>
+</footer>
+
+</body>
+</html>

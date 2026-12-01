@@ -3,147 +3,417 @@
   const M = globalThis.VoidMsg;
 
   const $ = (id) => document.getElementById(id);
+  const RING_LENGTH = 327;
+
   const send = async (type, payload) => {
     const reply = await api.runtime.sendMessage({ type, payload: payload || {} });
-    if (!reply) throw new Error('no reply');
-    if (!reply.ok) throw new Error(reply.error || 'failed');
+    if (!reply) throw new Error('no reply from the background worker');
+    if (!reply.ok) throw new Error(reply.error || 'request failed');
     return reply.data;
   };
+
   const flash = (text) => {
     $('status').textContent = text;
     clearTimeout(flash.timer);
-    flash.timer = setTimeout(() => { $('status').textContent = ''; }, 2600);
+    flash.timer = setTimeout(() => { $('status').textContent = ''; }, 3600);
   };
 
-  let state = null;
+  const initial = (name) => (String(name || '?').trim()[0] || '?').toUpperCase();
 
-  function renderIdentities() {
-    const list = $('identity-list');
-    list.textContent = '';
-    for (const identity of state.identities) {
-      const li = document.createElement('li');
-      li.className = 'row-item' + (identity.id === state.activeIdentityId ? ' active' : '');
-
-      const dot = document.createElement('span');
-      dot.className = 'dot';
-      dot.style.background = identity.colorHex || '#2F2926';
-
-      const wrap = document.createElement('div');
-      const name = document.createElement('div');
-      name.className = 'name';
-      name.textContent = identity.name;
-      const meta = document.createElement('div');
-      meta.className = 'meta';
-      meta.textContent = state.mode === 'container'
-        ? (identity.containerId ? 'container ready' : 'container pending')
-        : `${identity.cookies || 0} cookies · ${identity.switches || 0} switches`;
-      wrap.append(name, meta);
-
-      const use = document.createElement('button');
-      use.textContent = identity.id === state.activeIdentityId ? 'Active' : 'Use';
-      use.disabled = identity.id === state.activeIdentityId;
-      use.addEventListener('click', async () => {
-        use.disabled = true;
-        try {
-          const res = await send(M.SWITCH, { id: identity.id });
-          flash(`${res.identity} · ${res.mode}`);
-          await load();
-          if (res.mode === 'cookiejar') window.close();
-        } catch (err) { flash(String(err.message || err)); use.disabled = false; }
-      });
-
-      li.append(dot, wrap, use);
-      if (state.identities.length > 1) {
-        const del = document.createElement('button');
-        del.className = 'ghost';
-        del.textContent = '×';
-        del.title = 'Delete identity';
-        del.addEventListener('click', async () => {
-          if (!confirm(`Delete "${identity.name}"? Its saved cookies go with it.`)) return;
-          await send(M.DELETE, { id: identity.id });
-          await load();
-        });
-        li.append(del);
-      }
-      list.append(li);
-    }
-    $('identity-count').textContent = `${state.identities.length} · ${state.mode}`;
-  }
-
-  function renderSwitches() {
-    $('toggle-block').checked = !!state.settings.blockAds;
-    $('toggle-cosmetic').checked = !!state.settings.cosmetic;
-    $('toggle-bridge').checked = !!state.settings.bridge;
-    $('toggle-autoconsent').checked = !!state.settings.autoconsent;
-    $('toggle-scriptlets').checked = !!state.settings.scriptlets;
-    $('block-state').textContent = state.settings.blockAds ? 'on' : 'off';
-    $('cosmetic-state').textContent = state.settings.cosmetic ? 'on' : 'off';
-    if (state.canContainers) {
-      $('row-containers').hidden = false;
-      $('toggle-containers').checked = !!state.settings.useContainers;
-    }
-    $('mode').textContent = state.mode === 'container'
-      ? 'containers · live tabs'
-      : 'cookie-jar swap';
-  }
-
-  async function renderStats() {
+  /* Only real web pages can be filtered. A chrome:// page, the new tab page or
+     this popup opened in a tab has no site, and showing its raw URL would be
+     nonsense in the UI. */
+  const hostOf = (url) => {
+    if (!url) return '';
     try {
-      const [tab] = await api.tabs.query({ active: true, lastFocusedWindow: true });
-      if (!tab || !tab.id) return;
-      const stats = await send(M.STATS, { tabId: tab.id });
-      if (!stats || !stats.supported) return;
-      $('stats-block').hidden = false;
-      $('blocked-count').textContent = String(stats.count || 0);
-      $('blocked-domains').textContent = (stats.domains || []).join(' · ');
-    } catch (_) { /* Firefox MV3 has no matched-rule query */ }
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+      return parsed.hostname || '';
+    } catch (_) { return ''; }
+  };
+
+  /* ---------- theme ----------
+     Dark is the shipped default. The header button cycles dark -> light ->
+     system, and the choice is persisted like any other setting. */
+  const THEME_ORDER = ['dark', 'light', 'system'];
+  const THEME_TITLE = {
+    dark: 'Theme: dark',
+    light: 'Theme: light',
+    system: 'Theme: follow system'
+  };
+
+  function applyTheme(mode) {
+    const theme = THEME_ORDER.includes(mode) ? mode : 'dark';
+    document.documentElement.dataset.theme = theme;
+    const button = $('theme');
+    if (!button) return;
+    button.dataset.mode = theme;
+    button.title = THEME_TITLE[theme];
+    button.setAttribute('aria-label', THEME_TITLE[theme]);
+  }
+
+  let state = null;
+  let host = '';
+  let browserTab = null;
+  let ticker = 0;
+
+  const pausedUntil = () => {
+    if (!state || !host) return null;
+    const until = (state.pauses || {})[host];
+    return typeof until === 'number' ? until : null;
+  };
+
+  function remaining(until) {
+    if (until === 0) return { label: 'until you restart the browser', extra: 'session pause' };
+    const ms = until - Date.now();
+    if (ms <= 0) return { label: 'expired', extra: '' };
+    const minutes = Math.ceil(ms / 60000);
+    if (minutes < 60) return { label: `${minutes} min left`, extra: 'blocking is off here' };
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return {
+      label: rest ? `${hours} h ${rest} min left` : `${hours} h left`,
+      extra: 'blocking is off here'
+    };
+  }
+
+  function paintHero(count, supported) {
+    $('count').textContent = supported ? (count > 999 ? '999+' : String(count)) : '—';
+
+    const ratio = supported ? Math.min(count / 50, 1) : 0;
+    $('ring').style.strokeDashoffset = String(RING_LENGTH * (1 - ratio));
+
+    const sub = $('sub');
+    if (!supported) {
+      sub.textContent = 'Per-page counts are not available in this browser.';
+      return;
+    }
+    if (!count) {
+      sub.textContent = 'Nothing matched on this page.';
+      return;
+    }
+    sub.textContent = `${count} request${count === 1 ? '' : 's'} stopped before loading.`;
+  }
+
+  function paintStopped(rows, total) {
+    const section = $('stopped');
+    const list = $('stopped-list');
+    list.textContent = '';
+
+    if (!rows || !rows.length) { section.hidden = true; return; }
+    section.hidden = false;
+    $('stopped-total').textContent = rows.length < total ? `${total} total` : `top ${rows.length}`;
+
+    for (const row of rows.slice(0, 5)) {
+      const item = document.createElement('li');
+      const dot = document.createElement('span');
+      dot.className = 'stopped-dot';
+      const domain = document.createElement('span');
+      domain.className = 'domain';
+      domain.textContent = row.domain;
+      domain.title = row.domain;
+      const n = document.createElement('span');
+      n.className = 'n';
+      n.textContent = String(row.count);
+      item.append(dot, domain, n);
+      list.append(item);
+    }
+  }
+
+  function paintSite() {
+    const label = $('site');
+    if (!host) {
+      label.textContent = browserTab ? 'This page' : 'No page';
+      label.title = '';
+      return;
+    }
+    label.textContent = host;
+    label.title = host;
+  }
+
+  /* ---------- pause ---------- */
+  function paintPause() {
+    const chips = $('pause-chips');
+    const live = $('pause-live');
+    const hint = $('pause-hint');
+    const until = pausedUntil();
+
+    if (until === null) {
+      chips.hidden = false;
+      live.hidden = true;
+      hint.textContent = '';
+      for (const button of chips.querySelectorAll('.chip-btn')) {
+        button.disabled = !host || !state.settings.blockAds;
+      }
+      return;
+    }
+
+    const info = remaining(until);
+    chips.hidden = true;
+    live.hidden = false;
+    hint.textContent = 'off';
+    $('pause-left').textContent = info.label;
+    $('pause-left').title = info.extra;
+  }
+
+  /* ---------- the per-site switch, now in the footer ---------- */
+  function paintProtection() {
+    const toggle = $('site-toggle');
+    const sub = $('switch-sub');
+    const globalOn = !!(state && state.settings.blockAds);
+    const paused = pausedUntil() !== null;
+    const allowed = !!(state && host && state.allowlist.includes(host));
+
+    if (!host) {
+      toggle.checked = false;
+      toggle.disabled = true;
+      sub.textContent = 'no site on this tab';
+      document.documentElement.dataset.protection = globalOn ? 'on' : 'off';
+      return;
+    }
+
+    toggle.checked = globalOn && !allowed && !paused;
+    /* the header mark mirrors the toolbar icon: shield shown only while this page
+       is actually protected */
+    document.documentElement.dataset.protection = toggle.checked ? 'on' : 'off';
+
+    if (!globalOn) {
+      toggle.disabled = true;
+      sub.textContent = 'off everywhere';
+      return;
+    }
+    if (paused) {
+      toggle.disabled = true;
+      sub.textContent = 'paused above';
+      return;
+    }
+
+    toggle.disabled = false;
+    sub.textContent = allowed ? 'allowed here' : 'on';
+  }
+
+  function paintIdentity() {
+    const active = state.identities.find((i) => i.id === state.activeIdentityId) || state.identities[0];
+    if (!active) {
+      $('id-name').textContent = 'No identity';
+      $('id-sub').textContent = 'Create one below';
+      $('avatar').textContent = '?';
+      return;
+    }
+    $('id-name').textContent = active.name;
+    $('avatar').textContent = initial(active.name);
+    $('id-sub').textContent = state.mode === 'container'
+      ? (active.containerId ? 'container' : 'container pending')
+      : `${active.cookies || 0} cookies saved`;
+  }
+
+  function paintIdentityList() {
+    const list = $('id-list');
+    list.textContent = '';
+
+    for (const identity of state.identities) {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'id-option';
+      if (identity.id === state.activeIdentityId) option.setAttribute('aria-current', 'true');
+
+      const avatar = document.createElement('span');
+      avatar.className = 'avatar';
+      avatar.textContent = initial(identity.name);
+      avatar.setAttribute('aria-hidden', 'true');
+
+      const name = document.createElement('span');
+      name.textContent = identity.name;
+
+      const meta = document.createElement('small');
+      meta.textContent = identity.id === state.activeIdentityId
+        ? 'active'
+        : (state.mode === 'container' ? 'container' : `${identity.cookies || 0}`);
+
+      option.append(avatar, name, meta);
+      option.addEventListener('click', async () => {
+        if (identity.id === state.activeIdentityId) return;
+        option.disabled = true;
+        try {
+          const result = await send(M.SWITCH, { id: identity.id });
+          await load();
+          flash(`Now using ${result.identity}`);
+          if (result.mode === 'cookiejar') window.close();
+        } catch (error) {
+          flash(String(error.message || error));
+          option.disabled = false;
+        }
+      });
+      list.append(option);
+    }
+
+    const form = document.createElement('form');
+    form.className = 'new-id';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = 24;
+    input.placeholder = 'New identity name';
+    input.setAttribute('aria-label', 'New identity name');
+
+    const add = document.createElement('button');
+    add.type = 'submit';
+    add.textContent = 'Create';
+
+    form.append(input, add);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const name = input.value.trim();
+      if (!name) return;
+      add.disabled = true;
+      try {
+        await send(M.CREATE, { name });
+        input.value = '';
+        await load();
+        flash(`Created ${name}`);
+      } catch (error) {
+        flash(String(error.message || error));
+      } finally {
+        add.disabled = false;
+      }
+    });
+
+    list.append(form);
+  }
+
+  function setExpanded(open) {
+    $('id-list').hidden = !open;
+    $('id-current').setAttribute('aria-expanded', open ? 'true' : 'false');
+    const expand = $('expand');
+    expand.setAttribute('aria-expanded', open ? 'true' : 'false');
+    expand.textContent = open ? 'Close' : 'Switch';
+    if (open && state) paintIdentityList();
+  }
+
+  async function refreshStats() {
+    if (!browserTab || !browserTab.id) {
+      paintHero(0, true);
+      paintStopped([], 0);
+      return;
+    }
+    try {
+      const stats = await send(M.STATS, { tabId: browserTab.id });
+      paintHero(stats.count || 0, stats.supported !== false);
+      paintStopped(stats.top || [], stats.count || 0);
+    } catch (_) {
+      paintHero(0, false);
+      paintStopped([], 0);
+    }
   }
 
   async function load() {
     state = await send(M.STATE);
-    renderIdentities();
-    renderSwitches();
-    await renderStats();
+    applyTheme(state.settings.theme);
+
+    const [tab] = await api.tabs.query({ active: true, lastFocusedWindow: true });
+    browserTab = tab || null;
+    host = browserTab && browserTab.url ? hostOf(browserTab.url) : '';
+
+    paintSite();
+    paintPause();
+    paintProtection();
+    paintIdentity();
+    await refreshStats();
+    if (!$('id-list').hidden) paintIdentityList();
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
-    try { await load(); } catch (err) { flash(String(err.message || err)); }
-
-    $('create-form').addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const input = $('new-identity');
-      const name = input.value.trim();
-      if (!name) return;
-      await send(M.CREATE, { name });
-      input.value = '';
+    try {
       await load();
-      flash('added');
-    });
-
-    for (const [id, key] of [
-      ['toggle-block', 'blockAds'],
-      ['toggle-cosmetic', 'cosmetic'],
-      ['toggle-bridge', 'bridge'],
-      ['toggle-autoconsent', 'autoconsent'],
-      ['toggle-scriptlets', 'scriptlets'],
-      ['toggle-containers', 'useContainers']
-    ]) {
-      $(id).addEventListener('change', async (event) => {
-        await send(M.TOGGLE, { key, value: event.target.checked });
-        await load();
-      });
+    } catch (error) {
+      flash(String(error.message || error));
     }
 
     $('open-options').addEventListener('click', () => api.runtime.openOptionsPage());
+    $('advanced').addEventListener('click', () => api.runtime.openOptionsPage());
 
-    $('allow-site').addEventListener('click', async () => {
-      const [tab] = await api.tabs.query({ active: true, lastFocusedWindow: true });
-      if (!tab || !tab.url) return flash('no site');
-      let host = '';
-      try { host = new URL(tab.url).hostname; } catch (_) { return flash('unsupported page'); }
-      if (!host) return flash('unsupported page');
-      await send(M.ALLOW_ADD, { domain: host });
-      flash(`allowed ${host}`);
+    $('theme').addEventListener('click', async () => {
+      const current = (state && state.settings.theme) || 'dark';
+      const next = THEME_ORDER[(THEME_ORDER.indexOf(current) + 1) % THEME_ORDER.length];
+      applyTheme(next);
+      try {
+        await send(M.TOGGLE, { key: 'theme', value: next });
+        if (state) state.settings.theme = next;
+        flash(THEME_TITLE[next]);
+      } catch (error) {
+        flash(String(error.message || error));
+      }
     });
+
+    $('pause-chips').addEventListener('click', async (event) => {
+      const button = event.target.closest('.chip-btn');
+      if (!button || button.disabled) return;
+      if (!host) return flash('No site to pause');
+      const minutes = Number(button.dataset.minutes) || 0;
+      for (const chip of document.querySelectorAll('.chip-btn')) chip.disabled = true;
+      try {
+        const result = await send(M.PAUSE, { host, minutes });
+        state.pauses = result.pauses;
+        paintPause();
+        paintProtection();
+        flash(minutes ? `Paused for ${minutes} min` : 'Paused until restart');
+      } catch (error) {
+        flash(String(error.message || error));
+        paintPause();
+      }
+    });
+
+    $('resume').addEventListener('click', async () => {
+      if (!host) return;
+      try {
+        const result = await send(M.RESUME, { host });
+        state.pauses = result.pauses;
+        paintPause();
+        paintProtection();
+        flash('Protection resumed');
+        await refreshStats();
+      } catch (error) {
+        flash(String(error.message || error));
+      }
+    });
+
+    $('site-toggle').addEventListener('change', async (event) => {
+      if (!host) return;
+      const enable = event.target.checked;
+      try {
+        const list = enable
+          ? await send(M.ALLOW_REMOVE, { domain: host })
+          : await send(M.ALLOW_ADD, { domain: host });
+        state.allowlist = list;
+        paintProtection();
+        flash(enable ? 'Protection on here' : 'Allowed here');
+        await refreshStats();
+      } catch (error) {
+        flash(String(error.message || error));
+        paintProtection();
+      }
+    });
+
+    const toggleList = () => setExpanded($('id-list').hidden);
+    $('expand').addEventListener('click', toggleList);
+    $('id-current').addEventListener('click', toggleList);
+
+    /* "Block an element": hand the page into picker mode, then get out of the way
+       so the user can click. Esc in the page cancels. */
+    $('pick').addEventListener('click', async () => {
+      if (!browserTab || !browserTab.id || !host) return flash('No page to pick from');
+      try {
+        await api.tabs.sendMessage(browserTab.id, { type: 'va:start-picker' });
+        window.close();
+      } catch (_) {
+        flash('This page cannot be edited');
+      }
+    });
+
+    /* Keep the pause countdown honest while the popup is open. */
+    ticker = setInterval(() => {
+      if (pausedUntil() !== null) paintPause();
+    }, 20000);
+    window.addEventListener('unload', () => clearInterval(ticker));
   });
 })();

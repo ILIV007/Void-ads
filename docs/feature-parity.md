@@ -1,11 +1,11 @@
 # Void Ads — Feature Parity Matrix
 
-Honest comparison of what each extension actually ships, versus what Void Ads v0.1 does.
+Honest comparison of what each extension actually ships, versus what Void Ads v0.6 does.
 Statuses: `yes` / `partial` / `no` / `n/a`.
 
 ## Matrix
 
-| Capability | AdsPower Assistant | Ghostery 10.6.14 | Void Ads v0.5 |
+| Capability | AdsPower Assistant | Ghostery 10.6.14 | Void Ads v0.6 |
 |---|---|---|---|
 | Ad/tracker request blocking | no | yes | partial |
 | Cosmetic element hiding | no | yes | partial |
@@ -20,12 +20,31 @@ Statuses: `yes` / `partial` / `no` / `n/a`.
 | Anti-adblock circumvention (MAIN world) | no | yes | partial |
 | Cookie-banner autoconsent | no | yes | partial |
 | Tracker blocked-count panel | no | yes | yes |
+| Per-tracker breakdown on the popup | no | yes | yes |
+| Temporary pause, with durations | no | yes | yes |
+| Light / dark / system theme | no | yes | yes |
+| Toolbar icon reflects on/off state | partial | yes | yes |
+| Badge text on the toolbar icon | no | yes | no |
 | Fingerprint spoofing | partial | no | no |
 | Per-tab proxy | yes | no | no |
 | Native messaging | yes | no | no |
 | DevTools panel | no | yes | no |
 | Sync across devices | no | partial | no |
 | Verifiable filter updates | no | yes | yes |
+
+### What changed in v0.6
+
+- **Pause with durations.** 15 minutes, one hour, or until the browser restarts. A pause
+  is a timestamp in `storage.local`, not a rule edit: the paused host joins the allow
+  rules while it lasts and is pruned lazily (boot, tab activation, popup open), so the
+  extension still needs no `alarms` permission and no timer.
+- **Theme.** Dark is the default; the popup cycles dark → light → system and the settings
+  page carries the same three-way control. One key in settings, so both pages agree.
+- **The toolbar icon carries state.** ON is the ring with the shield; OFF is the same ring
+  with the shield removed. No badge letters on the icon any more — the active identity is
+  read in the popup, where there is room to name it.
+- **The shield inside the header mark follows the page**, so the popup header and the
+  toolbar agree at a glance.
 
 ### Notes on the cells
 

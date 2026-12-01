@@ -64,6 +64,14 @@ for (const target of ['chrome', 'firefox']) {
   ok(`${target}: permission set is exact`, extra.length === 0 && missing.length === 0,
     `extra [${extra}] missing [${missing}]`);
   ok(`${target}: activeTab is gone`, !manifest.permissions.includes('activeTab'));
+  /* both icon states must ship: blocker.js swaps them through action.setIcon */
+  const iconStates = ['16', '32', '48', '128'].every((size) =>
+    fs.existsSync(path.join(dir, 'icons', `icon${size}.png`)) &&
+    fs.existsSync(path.join(dir, 'icons', `icon${size}-off.png`)));
+  ok(`${target}: ships both icon states`, iconStates);
+  ok(`${target}: manifest icons point at the on state`,
+    !!manifest.icons && Object.values(manifest.icons).every((p) => !p.includes('-off')));
+
   ok(`${target}: ships the compiled ruleset`,
     fs.existsSync(path.join(dir, 'rules', 'void-ads.json')));
   ok(`${target}: ships compiled cosmetics`,

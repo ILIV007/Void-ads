@@ -4,95 +4,141 @@
 <meta charset="utf-8">
 <title>Void Ads — settings</title>
 <link rel="stylesheet" href="../shared/theme.css">
-<style>
-  body { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; background: var(--va-frame); }
-  h1 { font-size: 20px; margin: 0 0 2px; letter-spacing: -.01em; }
-  .lede { color: var(--va-muted); font-size: 12.5px; margin: 0 0 26px; }
- .card { background: var(--va-surface); border-radius: var(--va-radius); box-shadow: var(--va-shadow); padding: 18px; margin-bottom: 16px; }
-  .card h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--va-muted); margin: 0 0 12px; font-weight: 600; }
-  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--va-muted); font-weight: 600; padding: 0 8px 8px; }
-  td { padding: 9px 8px; border-top: 1px solid var(--va-line); vertical-align: middle; }
-  button { border: 0; border-radius: 7px; padding: 6px 11px; cursor: pointer; background: var(--va-accent); color: var(--va-surface); font-size: 12px; }
-  @media (prefers-color-scheme: dark) { button { color: #181310; } }
-  button.ghost { background: transparent; color: var(--va-muted); box-shadow: inset 0 0 0 1px var(--va-line); }
-  button.ghost:hover { background: var(--va-hover); color: var(--va-ink); }
-  input[type="text"] { padding: 7px 9px; border-radius: 7px; border: 1px solid var(--va-line); background: var(--va-surface); font-size: 12.5px; }
-  .inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-family: var(--va-mono); padding: 4px 9px; border-radius: 999px; background: var(--va-hover); }
-  .chip button { padding: 0 4px; background: transparent; color: var(--va-muted); font-size: 13px; }
-  .limits { font-size: 12px; color: var(--va-muted); line-height: 1.7; }
-  .limits b { color: var(--va-ink); }
-  code { font-family: var(--va-mono); font-size: 11.5px; background: var(--va-hover); padding: 1px 5px; border-radius: 4px; }
-</style>
+<link rel="stylesheet" href="options.css">
+<link rel="icon" href="../icons/icon32.png">
 </head>
 <body>
-  <h1>Void Ads</h1>
-  <p class="lede">Identity isolation and ad blocking. Everything stays on this machine. No account, no server, no telemetry.</p>
+<div class="page">
+  <header class="masthead">
+    <svg class="glyph" viewBox="71.5 53 369 369" aria-hidden="true">
+        <path d="M 222 400 A 166 166 0 1 1 290 400" fill="none" stroke="currentColor" stroke-width="37" stroke-linecap="round"/>
+        <g class="glyph-shield"><path d="M 256 160 L 320 183 Q 328 186 328 195 L 328 253 Q 328 292 256 326 Q 184 292 184 253 L 184 195 Q 184 186 192 183 Z" fill="currentColor"/></g>
+      </svg>
+    <div>
+      <h1>Void Ads</h1>
+      <p class="lede">Ad blocking, cookie-banner rejection and isolated sessions. Everything runs on this machine: no account, no server, no telemetry.</p>
+    </div>
+    <div class="masthead-end">
+      <span class="version" id="version">v—</span>
+      <div class="seg" id="theme-group" role="group" aria-label="Theme">
+        <button type="button" data-theme-value="dark">Dark</button>
+        <button type="button" data-theme-value="light">Light</button>
+        <button type="button" data-theme-value="system">Auto</button>
+      </div>
+    </div>
+  </header>
 
-  <div class="card">
-    <h2>Identities</h2>
+  <section class="card">
+    <div class="card-head">
+      <h2>Protection</h2>
+      <span class="hint" id="protection-hint"></span>
+    </div>
+    <div class="rows">
+      <label class="row">
+        <span class="row-text"><strong>Block ads and trackers</strong><em>Declarative rules, compiled offline</em></span>
+        <input type="checkbox" id="toggle-block" role="switch"><span class="switch" aria-hidden="true"></span>
+      </label>
+      <label class="row">
+        <span class="row-text"><strong>Hide ad containers</strong><em>CSS selectors injected before first paint</em></span>
+        <input type="checkbox" id="toggle-cosmetic" role="switch"><span class="switch" aria-hidden="true"></span>
+      </label>
+      <label class="row">
+        <span class="row-text"><strong>Reject cookie banners</strong><em>Curated reject buttons, once per site</em></span>
+        <input type="checkbox" id="toggle-autoconsent" role="switch"><span class="switch" aria-hidden="true"></span>
+      </label>
+      <label class="row">
+        <span class="row-text"><strong>Remove adblock walls</strong><em>Only overlays that explicitly ask you to disable blocking</em></span>
+        <input type="checkbox" id="toggle-scriptlets" role="switch"><span class="switch" aria-hidden="true"></span>
+      </label>
+      <label class="row">
+        <span class="row-text"><strong>Clipboard bridge</strong><em>Ctrl+Shift+4 copy, Ctrl+Shift+5 paste, per identity</em></span>
+        <input type="checkbox" id="toggle-bridge" role="switch"><span class="switch" aria-hidden="true"></span>
+      </label>
+      <label class="row" id="row-containers" hidden>
+        <span class="row-text"><strong>Firefox containers</strong><em>Real isolated contexts instead of cookie-jar swapping</em></span>
+        <input type="checkbox" id="toggle-containers" role="switch"><span class="switch" aria-hidden="true"></span>
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Identities</h2>
+      <span class="hint" id="mode-hint"></span>
+    </div>
     <table>
-      <thead><tr><th>Name</th><th>Mode</th><th>Saved</th><th>Switches</th><th></th></tr></thead>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">Mode</th><th scope="col">Saved</th><th scope="col">Switches</th><th scope="col"></th></tr>
+      </thead>
       <tbody id="identity-rows"></tbody>
     </table>
     <div class="inline" style="margin-top:14px">
-      <input id="new-name" type="text" maxlength="24" placeholder="New identity">
-      <button id="add-identity">Add</button>
+      <input id="new-name" type="text" maxlength="24" placeholder="New identity" aria-label="New identity name">
+      <button id="add-identity">Add identity</button>
     </div>
-  </div>
+  </section>
 
-  <div class="card">
-    <h2>Allowlist</h2>
+  <section class="card">
+    <div class="card-head">
+      <h2>Allowlist</h2>
+      <span class="hint">Sites where blocking is switched off</span>
+    </div>
     <div class="inline">
-      <input id="allow-domain" type="text" placeholder="example.com">
+      <input id="allow-domain" type="text" placeholder="example.com" aria-label="Domain to allow">
       <button id="add-allow">Allow</button>
     </div>
     <div class="chips" id="allow-chips"></div>
-  </div>
+  </section>
 
-  <div class="card">
-    <h2>Filter updates</h2>
-    <p class="limits" style="margin:0 0 12px">
-      Point this at a hosted artifact built by <code>npm run build:remote</code>. The artifact is
-      declarative rule data, never code: it is schema-checked and its sha256 must match the pin.
-      Leave the field empty and nothing is ever fetched.
+  <section class="card">
+    <div class="card-head">
+      <h2>Filter updates</h2>
+      <span class="hint" id="update-hint"></span>
+    </div>
+    <p class="note">
+      Point this at an artifact built with <code>npm run build:remote</code>. It is declarative rule
+      data, never code: the payload is schema-checked and its sha256 must match the pin. Leave the
+      field empty and nothing is ever fetched.
     </p>
-    <div class="inline">
-      <input id="update-endpoint" type="text" placeholder="https://example.com/void-ads-filters-s1.json" style="flex:1 1 320px">
-      <input id="update-pin" type="text" placeholder="sha256 pin (optional)" style="flex:1 1 240px;font-family:var(--va-mono);font-size:11px">
+    <div class="inline" style="margin-top:12px">
+      <input id="update-endpoint" type="text" placeholder="https://example.com/void-ads-filters-s1.json" style="flex:1 1 320px" aria-label="Update endpoint">
+      <input id="update-pin" type="text" placeholder="sha256 pin (optional)" style="flex:1 1 220px;font-family:var(--va-mono);font-size:11px" aria-label="sha256 pin">
       <button id="update-check">Check now</button>
     </div>
-    <div class="chips" id="update-staged" hidden></div>
-    <p class="limits" id="update-note"></p>
-  </div>
+    <div class="staged" id="update-staged" hidden></div>
+    <p class="note" id="update-note"></p>
+  </section>
 
-  <div class="card">
-    <h2>Data</h2>
+  <section class="card">
+    <div class="card-head">
+      <h2>Data</h2>
+      <span class="hint" id="export-note"></span>
+    </div>
     <div class="inline">
       <button class="ghost" id="export">Export JSON</button>
       <button class="ghost" id="import">Import JSON</button>
       <input type="file" id="import-file" accept="application/json" hidden>
     </div>
-    <p class="limits" id="export-note"></p>
-  </div>
+    <p class="note" id="import-note"></p>
+  </section>
 
-  <div class="card">
-    <h2>What this is not</h2>
-    <p class="limits">
-      AdsPower's fingerprint spoofing is not part of its extension — it lives in the AdsPower
-      chromium build. Void Ads isolates <b>sessions</b> (cookie jars on Chrome, real containers on
-      Firefox), never fingerprints. It also does not spoof canvas, WebGL, timezone or fonts.
-      Ghostery's filter engine is not shipped inside the extension. The
-      <code>@ghostery/adblocker</code> packages (MPL-2.0) run at build time only, compiling
-      filter syntax into a declarative ruleset. There is no runtime parser, no remote list
-      download, and no telemetry.
+  <section class="card">
+    <div class="card-head"><h2>What this is not</h2></div>
+    <p class="note">
+      AdsPower's fingerprint spoofing is not part of its extension: it lives in the AdsPower Chromium
+      build. Void Ads isolates <strong>sessions</strong> (cookie jars on Chrome, real containers on
+      Firefox) and never touches canvas, WebGL, timezone or fonts.
     </p>
-  </div>
+    <p class="note">
+      Ghostery parses filter subscriptions inside the extension. Void Ads compiles them at build time
+      with <code>@adguard/agtree</code> (MIT), so no parser and no downloaded code ever runs here.
+      That is the whole reason this page fits in a few kilobytes.
+    </p>
+  </section>
+</div>
 
-  <script src="../shared/api.js"></script>
-  <script src="../shared/messages.js"></script>
-  <script src="options.js"></script>
+<script src="../shared/api.js"></script>
+<script src="../shared/messages.js"></script>
+<script src="options.js"></script>
 </body>
 </html>

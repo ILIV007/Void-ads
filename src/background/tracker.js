@@ -9,7 +9,7 @@
   const DNR = api.declarativeNetRequest;
 
   async function countForTab(tabId) {
-    if (!DNR || !DNR.getMatchedRules) return { supported: false, count: 0, domains: [] };
+    if (!DNR || !DNR.getMatchedRules) return { supported: false, count: 0, domains: [], top: [] };
     try {
       const result = await DNR.getMatchedRules({
         tabId: Number(tabId),
@@ -23,17 +23,29 @@
         const id = Number(rule.ruleId != null ? rule.ruleId : entry.ruleId);
         return Number.isFinite(id) && id > 0 && id < 10000;
       });
-      const domains = [];
+      /* Group by hostname so the popup can show what was stopped, not just how
+         many requests. Ordered by weight, capped for a 360px column. */
+      const counts = new Map();
       for (const entry of blocked) {
         const url = entry.requestUrl || (entry.request && entry.request.url) || '';
         try {
           const host = new URL(url).hostname;
-          if (host && !domains.includes(host)) domains.push(host);
+          if (!host) continue;
+          counts.set(host, (counts.get(host) || 0) + 1);
         } catch (_) { /* opaque URL */ }
       }
-      return { supported: true, count: blocked.length, domains: domains.slice(0, 5) };
+      const top = [...counts.entries()]
+        .map(([domain, count]) => ({ domain, count }))
+        .sort((a, b) => b.count - a.count || a.domain.localeCompare(b.domain))
+        .slice(0, 5);
+      return {
+        supported: true,
+        count: blocked.length,
+        domains: top.map((row) => row.domain),
+        top
+      };
     } catch (_) {
-      return { supported: false, count: 0, domains: [] };
+      return { supported: false, count: 0, domains: [], top: [] };
     }
   }
 

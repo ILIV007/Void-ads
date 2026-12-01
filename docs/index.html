@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Void Ads — ad blocking, consent rejection, identity isolation</title>
+<meta name="description" content="A lightweight browser extension that combines Ghostery's blocking architecture with AdsPower's session control plane. Chrome and Firefox. No account, no server, no telemetry.">
+<meta property="og:title" content="Void Ads">
+<meta property="og:description" content="Ad blocking, consent rejection and identity isolation in one lightweight extension.">
+<meta property="og:image" content="brand/icon512.png">
+<link rel="icon" href="brand/icon128.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <svg class="mark" viewBox="0 0 512 512" aria-hidden="true">
+        <path d="M 222 400 A 166 166 0 1 1 290 400" fill="none" stroke="currentColor" stroke-width="37" stroke-linecap="round"/>
+        <path d="M 256 160 L 320 183 Q 328 186 328 195 L 328 253 Q 328 292 256 326 Q 184 292 184 253 L 184 195 Q 184 186 192 183 Z" fill="currentColor"/>
+      </svg>
+      Void Ads
+    </a>
+    <div class="links">
+      <a href="index.html" aria-current="page">Home</a>
+      <a href="docs.html">Docs</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a class="cta" href="https://github.com/ILIV007/Void-ads">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <img class="mark-lg" src="brand/icon512.png" width="128" height="128" alt="Void Ads">
+    <h1>Ad blocking that runs on your machine.</h1>
+    <p class="tagline">
+      Ghostery's blocking architecture plus AdsPower's session isolation, rebuilt as one small
+      extension. No account, no server, no telemetry, no remote code.
+    </p>
+    <div class="facts">
+      <span class="fact">Chrome 116+</span>
+      <span class="fact">Firefox 128+</span>
+      <span class="fact">Manifest V3</span>
+      <span class="fact">MIT licensed</span>
+      <span class="fact">Filters compiled at build time</span>
+    </div>
+    <div class="downloads">
+      <a class="btn btn-primary" href="https://github.com/ILIV007/Void-ads/releases/latest/download/void-ads-chrome.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+        Download for Chrome
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/ILIV007/Void-ads/releases/latest/download/void-ads-firefox.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+        Download for Firefox
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/ILIV007/Void-ads/releases/latest">All releases</a>
+    </div>
+    <p class="caption">
+      Direct download of the newest release zip. Both browsers install it as an unpacked extension —
+      the <a href="docs.html#install">install guide</a> takes about a minute.
+    </p>
+
+    <div class="shots">
+      <figure>
+        <img src="shots/popup-dark.png" alt="Void Ads popup in the dark theme" loading="lazy">
+        <figcaption>The popup: one number, one pause control, the identity in use.</figcaption>
+      </figure>
+      <figure>
+        <img src="shots/popup-light.png" alt="Void Ads popup in the light theme" loading="lazy">
+        <figcaption>The same panel in light. Dark ships as the default.</figcaption>
+      </figure>
+    </div>
+  </div>
+</header>
+
+<section id="what">
+  <div class="wrap">
+    <h2>What it actually does</h2>
+    <p class="lede">
+      Two extensions, one job each. Ghostery's side blocks requests with rules compiled offline.
+      AdsPower's side keeps separate sessions from touching each other.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <span class="k">Network</span>
+        <h3>Declarative blocking</h3>
+        <p>Adblock syntax compiled into <span class="mono">declarativeNetRequest</span> rules. The browser
+           drops the request before it leaves the machine.</p>
+      </div>
+      <div class="card">
+        <span class="k">Cosmetic</span>
+        <h3>Elements that never paint</h3>
+        <p>66 generic selectors plus per-domain rules, injected at <span class="mono">document_start</span>.
+           Nothing flickers into view first.</p>
+      </div>
+      <div class="card">
+        <span class="k">Consent</span>
+        <h3>Cookie banners rejected</h3>
+        <p>A curated set of "reject all" buttons, clicked once per site and remembered locally.</p>
+      </div>
+      <div class="card">
+        <span class="k">Walls</span>
+        <h3>Adblock walls removed</h3>
+        <p>One MAIN-world scriptlet, only for overlays that explicitly ask you to turn blocking off.</p>
+      </div>
+      <div class="card">
+        <span class="k">Sessions</span>
+        <h3>Isolated identities</h3>
+        <p>Real containers on Firefox. Cookie-jar swapping on Chrome: capture, clear, restore.</p>
+      </div>
+      <div class="card">
+        <span class="k">Updates</span>
+        <h3>Filter data, never code</h3>
+        <p>Point it at a compiled delta: it hashes the payload, validates every rule, and only then applies it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="icons">
+  <div class="wrap">
+    <h2>The icon tells you the state</h2>
+    <p class="lede">No badge letters on the toolbar. The mark itself answers the question.</p>
+    <div class="icons">
+      <div class="icon-card">
+        <img src="brand/icon128.png" alt="Void Ads icon, on state">
+        <div>
+          <b>Ring + shield</b>
+          <span>Protection is on for this page.</span>
+        </div>
+      </div>
+      <div class="icon-card">
+        <img src="brand/icon128-off.png" alt="Void Ads icon, off state">
+        <div>
+          <b>Ring only</b>
+          <span>Paused, allowed on this site, or switched off.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="routes">
+  <div class="wrap">
+    <h2>Read before you install</h2>
+    <p class="lede">
+      Void Ads asks for broad permissions, so the details matter more than the pitch. All of it is
+      written out, and none of it is buried.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <span class="k">Documentation</span>
+        <h3><a href="docs.html" style="text-decoration:none">Full docs</a></h3>
+        <p>Install, every control in the panel, how switching identities works in each browser,
+           the filter pipeline, updates, troubleshooting and uninstall.</p>
+      </div>
+      <div class="card">
+        <span class="k">Privacy</span>
+        <h3><a href="privacy.html" style="text-decoration:none">Privacy policy</a></h3>
+        <p>Exactly what is stored on your device, the single case where anything is fetched, and how
+           to delete all of it.</p>
+      </div>
+      <div class="card">
+        <span class="k">Terms</span>
+        <h3><a href="terms.html" style="text-decoration:none">Terms of use</a></h3>
+        <p>MIT licence for the code, the as-is warranty position, acceptable use, and what installing
+           the extension means you accept.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap">
+    <h2>What it deliberately does not do</h2>
+    <p class="lede">
+      An honest list, because most of these are the reason other extensions are large, slow or rejected
+      from stores.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Capability</th><th>Why not</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Fingerprint spoofing</td>
+            <td>Reverse engineering AdsPower's shipped extension showed the spoofing lives in its custom
+                Chromium build, not in the extension. No WebExtension can do it reliably.</td>
+          </tr>
+          <tr>
+            <td>Per-tab proxy</td>
+            <td>There is no per-tab proxy API on Chrome, and only a global override on Firefox.</td>
+          </tr>
+          <tr>
+            <td>Native messaging bridge</td>
+            <td>Requires shipping and signing a native binary outside the extension surface.</td>
+          </tr>
+          <tr>
+            <td>Remote code updates</td>
+            <td>The refresh path only accepts declarative rule data. A scriptlet or bootstrap payload is
+                never applied.</td>
+          </tr>
+          <tr>
+            <td>Full scriptlet library</td>
+            <td>Only explicit adblock-wall overlays are handled. Site-specific patches are what made other
+                blockers huge.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>MIT licensed.</span>
+    <a href="docs.html">Docs</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="terms.html">Terms</a>
+    <a href="https://github.com/ILIV007/Void-ads">Source</a>
+    <a href="https://github.com/ILIV007/Void-ads/releases/latest">Releases</a>
+    <span class="spacer mono">Void Ads</span>
+  </div>
+</footer>
+
+</body>
+</html>

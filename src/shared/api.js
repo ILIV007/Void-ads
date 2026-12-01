@@ -38,7 +38,7 @@
     scratch: {},
     settings: {
       blockAds: true, cosmetic: true, useContainers: true, bridge: true,
-      autoconsent: true, scriptlets: true
+      autoconsent: true, scriptlets: true, theme: 'dark'
     }
   };
 

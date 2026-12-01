@@ -3,54 +3,132 @@
 <head>
 <meta charset="utf-8">
 <title>Void Ads</title>
+<link rel="icon" href="../icons/icon32.png">
 <link rel="stylesheet" href="../shared/theme.css">
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header class="head">
-    <div class="brand">
-      <span class="mark" aria-hidden="true"></span>
-      <div>
-        <strong>Void Ads</strong>
-        <span class="sub" id="mode">starting</span>
-      </div>
+  <header class="top">
+    <span class="brand" role="img" aria-label="Void Ads">
+      <!-- same geometry as logo.svg, drawn in ink so it reads on both themes -->
+      <svg class="glyph" viewBox="71.5 53 369 369" aria-hidden="true">
+        <path d="M 222 400 A 166 166 0 1 1 290 400" fill="none" stroke="currentColor" stroke-width="37" stroke-linecap="round"/>
+        <g class="glyph-shield"><path d="M 256 160 L 320 183 Q 328 186 328 195 L 328 253 Q 328 292 256 326 Q 184 292 184 253 L 184 195 Q 184 186 192 183 Z" fill="currentColor"/></g>
+      </svg>
+    </span>
+    <div class="top-actions">
+      <button id="theme" class="icon" title="Theme: dark" aria-label="Change theme">
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"></path>
+        </svg>
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"></path>
+        </svg>
+        <svg class="i-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="13" rx="2.2"></rect>
+          <path d="M8.5 20.5h7"></path>
+        </svg>
+      </button>
+      <button id="open-options" class="icon" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2"></circle>
+          <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.33-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09c.24.62.84 1.04 1.5 1.06H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.85z"></path>
+        </svg>
+      </button>
     </div>
-    <button id="open-options" class="ghost" title="Identities and allowlist">Settings</button>
   </header>
 
-  <section class="stats" id="stats-block" hidden>
-    <div class="section-head">
-      <span>Blocked on this tab</span>
-      <span class="hint" id="blocked-count">—</span>
-    </div>
-    <div class="meta" id="blocked-domains"></div>
-  </section>
+  <main>
+    <!-- A. one number, one ring -->
+    <section class="hero">
+      <div class="ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="track" cx="60" cy="60" r="52"></circle>
+          <circle class="value" id="ring" cx="60" cy="60" r="52"></circle>
+        </svg>
+        <div class="ring-text">
+          <span class="count" id="count" aria-hidden="true">0</span>
+          <span class="unit">blocked</span>
+        </div>
+      </div>
+      <div class="hero-copy">
+        <p class="site" id="site">Loading…</p>
+        <p class="sub" id="sub">Checking this tab</p>
+      </div>
+    </section>
 
-  <section class="identities">
-    <div class="section-head">
-      <span>Identities</span>
-      <span class="hint" id="identity-count"></span>
-    </div>
-    <ul id="identity-list" class="list"></ul>
-    <form id="create-form" class="add">
-      <input id="new-identity" type="text" maxlength="24" placeholder="New identity name" autocomplete="off">
-      <button type="submit">Add</button>
-    </form>
-  </section>
+    <!-- B. the loudest control: stop blocking here, for a while -->
+    <section class="pause" id="pause-card">
+      <div class="section-label">
+        <span>Pause on this site</span>
+        <span class="hint" id="pause-hint"></span>
+      </div>
+      <div class="chips" id="pause-chips">
+        <button type="button" class="chip-btn" data-minutes="15">15 min</button>
+        <button type="button" class="chip-btn" data-minutes="60">1 hour</button>
+        <button type="button" class="chip-btn" data-minutes="0">Session</button>
+      </div>
+      <div class="pause-live" id="pause-live" hidden>
+        <span class="pause-dot" aria-hidden="true"></span>
+        <span class="pause-left" id="pause-left">Paused</span>
+        <button type="button" class="link" id="resume">Resume</button>
+      </div>
+    </section>
 
-  <section class="toggles">
-    <div class="section-head"><span>Switches</span></div>
-    <label class="row"><input type="checkbox" id="toggle-block"><span>Block ads and trackers</span><em id="block-state"></em></label>
-    <label class="row"><input type="checkbox" id="toggle-cosmetic"><span>Hide ad containers</span><em id="cosmetic-state"></em></label>
-    <label class="row"><input type="checkbox" id="toggle-bridge"><span>Clipboard bridge</span><em>Ctrl+Shift+4 / 5</em></label>
-    <label class="row"><input type="checkbox" id="toggle-autoconsent"><span>Reject cookie banners</span><em>local rules</em></label>
-    <label class="row"><input type="checkbox" id="toggle-scriptlets"><span>Remove adblock walls</span><em>curated</em></label>
-    <label class="row" id="row-containers" hidden><input type="checkbox" id="toggle-containers"><span>Firefox containers</span><em>non-destructive</em></label>
-  </section>
+    <!-- C. what was stopped, grouped like Ghostery's tracker list -->
+    <section class="stopped" id="stopped" hidden>
+      <div class="section-label">
+        <span>Stopped here</span>
+        <span class="hint" id="stopped-total"></span>
+      </div>
+      <ul class="stopped-list" id="stopped-list"></ul>
+    </section>
+
+    <!-- D. who you are -->
+    <section class="identity">
+      <div class="section-label">
+        <span id="id-label">Identity</span>
+        <button type="button" id="expand" class="link" aria-expanded="false" aria-controls="id-list">Switch</button>
+      </div>
+      <button type="button" class="id-current" id="id-current" aria-expanded="false" aria-controls="id-list" aria-labelledby="id-label">
+        <span class="avatar" id="avatar" aria-hidden="true">M</span>
+        <span class="id-meta">
+          <strong id="id-name">Main</strong>
+          <em id="id-sub">cookie jar</em>
+        </span>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 9l6 6 6-6"></path>
+        </svg>
+      </button>
+      <div class="id-list" id="id-list" hidden></div>
+    </section>
+
+    <!-- E. the one manual action worth a button -->
+    <div class="actions">
+      <button type="button" id="pick" class="ghost-action">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 4l7.5 16 2.4-6.1L20 11.5z"></path>
+        </svg>
+        Block an element…
+      </button>
+    </div>
+  </main>
 
   <footer class="foot">
-    <button id="allow-site" class="ghost">Allow ads on this site</button>
-    <span id="status" class="status"></span>
+    <!-- F. the per-site decision, kept quiet at the bottom -->
+    <label class="mini-row" id="protection-row">
+      <span class="mini-text">
+        <strong id="switch-title">Protection on this site</strong>
+        <em id="switch-sub">on</em>
+      </span>
+      <input type="checkbox" id="site-toggle" role="switch" aria-labelledby="switch-title">
+      <span class="switch mini" aria-hidden="true"></span>
+    </label>
+    <div class="foot-links">
+      <span class="status" id="status" role="status" aria-live="polite"></span>
+      <button type="button" class="link" id="advanced">All settings</button>
+    </div>
   </footer>
 
   <script src="../shared/api.js"></script>

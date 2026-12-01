@@ -232,21 +232,113 @@ try {
     check('allowlist removal cleans up', allow.remaining === 0);
 
     /* popup render */
+    /* popup: three zones, one number, one switch, one identity card */
     const popupTarget = await putJson(`/json/new?chrome-extension://${extId}/popup/popup.html`);
     const popup = await cdp(popupTarget.webSocketDebuggerUrl);
     await popup.send('Runtime.enable');
-    await sleep(1500);
-    const rows = JSON.parse((await popup.send('Runtime.evaluate', {
-      expression: `JSON.stringify({ rows: document.querySelectorAll('.row-item').length, mode: document.getElementById('mode') && document.getElementById('mode').textContent, hasAdd: !!document.getElementById('create-form') })`,
+    await sleep(1800);
+
+    const shape = JSON.parse((await popup.send('Runtime.evaluate', {
+      expression: `JSON.stringify({
+        count: (document.getElementById('count') || {}).textContent,
+        site: (document.getElementById('site') || {}).textContent,
+        hasRing: !!document.getElementById('ring'),
+        hasSwitch: !!document.getElementById('site-toggle'),
+        identityName: (document.getElementById('id-name') || {}).textContent,
+        avatar: (document.getElementById('avatar') || {}).textContent,
+        listHidden: (document.getElementById('id-list') || {}).hidden,
+        sections: document.querySelectorAll('section').length
+      })`,
       returnByValue: true
     })).result.value || '{}');
-    check('popup renders identities', rows.rows >= 1, JSON.stringify(rows));
-    check('popup shows the mode', !!rows.mode && rows.mode.length > 0, rows.mode || '');
-    const popupStats = JSON.parse((await popup.send('Runtime.evaluate', {
-      expression: `JSON.stringify({ hasPanel: !!document.getElementById('stats-block'), hasConsentToggle: !!document.getElementById('toggle-autoconsent'), hasWallToggle: !!document.getElementById('toggle-scriptlets') })`,      returnByValue: true
+    check('popup renders the blocked count', typeof shape.count === 'string' && shape.count.length > 0, JSON.stringify(shape.count));
+    check('popup renders the site line', typeof shape.site === 'string' && shape.site.length > 0, shape.site || '');
+    check('popup has the site switch and the ring', shape.hasRing === true && shape.hasSwitch === true);
+    check('popup shows the active identity', typeof shape.identityName === 'string' && shape.identityName.length > 0, JSON.stringify(shape.identityName));
+    check('popup starts with the identity list collapsed', shape.listHidden === true);
+
+    /* expanding the identity card is what replaces the old always-on form */
+    await popup.send('Runtime.evaluate', { expression: `document.getElementById('expand').click()` });
+    await sleep(600);
+    const expanded = JSON.parse((await popup.send('Runtime.evaluate', {
+      expression: `JSON.stringify({
+        hidden: document.getElementById('id-list').hidden,
+        options: document.querySelectorAll('.id-option').length,
+        hasCreate: !!document.querySelector('.new-id input'),
+        aria: document.getElementById('id-current').getAttribute('aria-expanded')
+      })`,
+      returnByValue: true
     })).result.value || '{}');
-    check('popup exposes current controls', popupStats.hasPanel && popupStats.hasConsentToggle && popupStats.hasWallToggle, JSON.stringify(popupStats));
+    check('identity card expands on demand', expanded.hidden === false && expanded.aria === 'true');
+    check('expanded list offers every identity plus create', expanded.options >= 2 && expanded.hasCreate === true, JSON.stringify(expanded));
+
+    /* the pause control replaced the old per-site switch at the top, and the
+       switch itself moved down into the footer as a small row */
+    await popup.send('Runtime.evaluate', { expression: `document.getElementById('expand').click()` });
+    await sleep(300);
+    const layout = JSON.parse((await popup.send('Runtime.evaluate', {
+      expression: `JSON.stringify({
+        chips: document.querySelectorAll('#pause-chips .chip-btn').length,
+        hasResume: !!document.getElementById('resume'),
+        pauseAboveProtection: !!document.getElementById('pause-card') &&
+          document.getElementById('pause-card').getBoundingClientRect().top <
+          document.getElementById('protection-row').getBoundingClientRect().top,
+        protectionInFooter: document.getElementById('protection-row').closest('footer') !== null,
+        badge: null
+      })`,
+      returnByValue: true
+    })).result.value || '{}');
+    check('pause chips', layout.chips === 3, JSON.stringify(layout.chips));
+    check('pause offers a resume control', layout.hasResume === true);
+    check('pause sits above the per-site switch', layout.pauseAboveProtection === true);
+    check('per-site switch lives in the footer', layout.protectionInFooter === true);
+
+    /* theme: dark ships as the default, and the button cycles through all three */
+    const themes = await popup.send('Runtime.evaluate', {
+      expression: `(async () => {
+        const seen = [document.documentElement.dataset.theme];
+        const button = document.getElementById('theme');
+        for (let i = 0; i < 3; i++) { button.click(); await new Promise((r) => setTimeout(r, 260)); seen.push(document.documentElement.dataset.theme); }
+        return JSON.stringify({ seen, mode: button.dataset.mode });
+      })()`,
+      awaitPromise: true,
+      returnByValue: true
+    });
+    const themeRun = JSON.parse(themes.result.value || '{}');
+    check('dark theme is the default', themeRun.seen && themeRun.seen[0] === 'dark', JSON.stringify(themeRun.seen));
+    check('theme button cycles dark -> light -> system', JSON.stringify(themeRun.seen) === JSON.stringify(['dark', 'light', 'system', 'dark']), JSON.stringify(themeRun.seen));
+
+    /* no letters on the toolbar icon: the identity badge text stays empty */
+    const badgeText = await popup.send('Runtime.evaluate', {
+      expression: `chrome.action.getBadgeText({}).then((t) => JSON.stringify(t))`,
+      awaitPromise: true,
+      returnByValue: true
+    });
+    check('toolbar icon carries no badge text', JSON.parse(badgeText.result.value || '""') === '', badgeText.result.value || '');
     popup.close();
+
+    /* options page: the six switches moved here out of the popup */
+    const optionsTarget = await putJson(`/json/new?chrome-extension://${extId}/options/options.html`);
+    const optionsPage = await cdp(optionsTarget.webSocketDebuggerUrl);
+    await optionsPage.send('Runtime.enable');
+    await sleep(1800);
+    const settingsUi = JSON.parse((await optionsPage.send('Runtime.evaluate', {
+      expression: `JSON.stringify({
+        version: (document.getElementById('version') || {}).textContent,
+        rows: document.querySelectorAll('#identity-rows tr').length,
+        toggles: ['toggle-block','toggle-cosmetic','toggle-autoconsent','toggle-scriptlets','toggle-bridge'].filter((id) => !!document.getElementById(id)).length,
+        hasUpdateForm: !!document.getElementById('update-endpoint') && !!document.getElementById('update-check'),
+        hasAllowlist: !!document.getElementById('allow-chips'),
+        hasExport: !!document.getElementById('export')
+      })`,
+      returnByValue: true
+    })).result.value || '{}');
+    check('settings page renders the version', /^v\d/.test(settingsUi.version || ''), settingsUi.version || '');
+    check('settings page lists identities', settingsUi.rows >= 1, String(settingsUi.rows));
+    check('settings page owns every protection switch', settingsUi.toggles === 5, JSON.stringify(settingsUi.toggles));
+    check('settings page owns updates, allowlist and data',
+      settingsUi.hasUpdateForm && settingsUi.hasAllowlist && settingsUi.hasExport, JSON.stringify(settingsUi));
+    optionsPage.close();
   }
 
   /* ---- network blocking ---- */

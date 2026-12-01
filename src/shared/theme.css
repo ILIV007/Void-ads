@@ -1,41 +1,67 @@
-/* Design tokens lifted from the user's own Firefox theme "Smoke" (v1.1). */
+/* Design tokens lifted from the user's own Firefox theme "Smoke" (v1.1).
+
+   Dark is the default, so it is declared on :root and light is the override.
+   That way the first paint is already correct with no theme attribute and no
+   flash of the wrong palette.
+
+   Theming contract:
+     no attribute          -> dark
+     data-theme="light"    -> light
+     data-theme="dark"     -> dark
+     data-theme="system"   -> follows prefers-color-scheme */
 :root {
-  --va-frame: #FBF4EE;
-  --va-frame-dark: #181310;
-  --va-surface: #FFFFFF;
-  --va-surface-dark: #181310;
-  --va-ink: #181310;
-  --va-ink-dark: #FFF9F6;
-  --va-muted: #706964;
-  --va-muted-dark: #BDB6B1;
-  --va-line: #F5E7DB;
-  --va-line-dark: #2F2926;
-  --va-hover: #E3DBD7;
-  --va-active: #BDB6B1;
-  --va-accent: #2F2926;
-  --va-accent-dark: #FFF9F6;
-  --va-ntp: #FFF9F6;
-  --va-rule: #D1CBC7;
-  --va-shadow: 0 1px 2px rgba(24, 19, 16, .06), 0 8px 24px rgba(24, 19, 16, .08);
+  --va-frame: #16110E;
+  --va-surface: #181310;
+  --va-card: #211B17;
+  --va-ink: #FFF9F6;
+  --va-muted: #BDB6B1;
+  --va-line: #2F2926;
+  --va-hover: #3B3532;
+  --va-active: #59524F;
+  --va-accent: #FFF9F6;
+  --va-ntp: #181310;
+  --va-rule: #59524F;
+  --va-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .5);
   --va-radius: 10px;
   --va-font: -apple-system, "Segoe UI", Inter, system-ui, sans-serif;
   --va-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --va-frame: #181310;
-    --va-surface: #181310;
-    --va-ink: #FFF9F6;
-    --va-muted: #BDB6B1;
-    --va-line: #2F2926;
-    --va-hover: #3B3532;
-    --va-active: #59524F;
-    --va-accent: #FFF9F6;
-    --va-ntp: #181310;
-    --va-rule: #59524F;
-    --va-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .5);
+
+:root[data-theme="light"] {
+  --va-frame: #FBF4EE;
+  --va-surface: #FFFFFF;
+  --va-card: #FFFFFF;
+  --va-ink: #181310;
+  --va-muted: #706964;
+  --va-line: #F5E7DB;
+  --va-hover: #E3DBD7;
+  --va-active: #BDB6B1;
+  --va-accent: #2F2926;
+  --va-ntp: #FFF9F6;
+  --va-rule: #D1CBC7;
+  --va-shadow: 0 1px 2px rgba(24, 19, 16, .06), 0 8px 24px rgba(24, 19, 16, .08);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    --va-frame: #FBF4EE;
+    --va-surface: #FFFFFF;
+    --va-card: #FFFFFF;
+    --va-ink: #181310;
+    --va-muted: #706964;
+    --va-line: #F5E7DB;
+    --va-hover: #E3DBD7;
+    --va-active: #BDB6B1;
+    --va-accent: #2F2926;
+    --va-ntp: #FFF9F6;
+    --va-rule: #D1CBC7;
+    --va-shadow: 0 1px 2px rgba(24, 19, 16, .06), 0 8px 24px rgba(24, 19, 16, .08);
+    color-scheme: light;
   }
 }
+
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -45,3 +71,4 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 button, input, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }

@@ -150,13 +150,60 @@ assert('ruleset enabled', on === true && enabledRulesets.includes('void-ads'));
 
 await run('allow add', () => VoidBlocker.addAllow('news.example.com'));
 await run('allow add bad', () => VoidBlocker.addAllow('not a domain'));
-const rules = dynamicRules.map((r) => r.condition.requestDomains[0]);
+const rules = dynamicRules.flatMap((r) => [
+  ...(r.condition.requestDomains || []),
+  ...(r.condition.initiatorDomains || [])
+]);
 assert('allow rule created for valid domain', rules.includes('news.example.com'), JSON.stringify(rules));
 assert('invalid domain rejected', !rules.some((d) => d.includes(' ')), JSON.stringify(rules));
 
+/* An allowlisted site must be left alone while browsing it, not only when a
+   request targets its own domain. */
+assert('allow rule also covers initiators', dynamicRules.some(
+  (r) => (r.condition.initiatorDomains || []).includes('news.example.com')
+), JSON.stringify(dynamicRules.map((r) => r.condition)));
+
 const status = await run('status', () => VoidBlocker.status());
 assert('status reports blockAds', status.blockAds === true);
-assert('status counts dynamic rules', status.dynamicRuleCount === 1, `got ${status.dynamicRuleCount}`);
+assert('status counts dynamic rules', status.dynamicRuleCount === 2, `got ${status.dynamicRuleCount}`);
+
+/* ---------- pause ---------- */
+const paused = await run('pause 15', () => VoidBlocker.pauseFor('ads.example.com', 15));
+assert('pause recorded', typeof paused['ads.example.com'] === 'number' && paused['ads.example.com'] > Date.now(), JSON.stringify(paused));
+
+const pausedRules = await run('pause rules', async () => {
+  await VoidBlocker.syncAllowlist();
+  return VoidApi.api.declarativeNetRequest.getDynamicRules();
+});
+assert('pause emits allow rules for the paused host', pausedRules.some(
+  (r) => (r.condition.initiatorDomains || []).includes('ads.example.com')
+), 'no initiator rule for the paused host');
+assert('dynamic ids stay inside the reserved range', pausedRules.every(
+  (r) => r.id >= 10000 && r.id <= 10400
+), 'dynamic id outside the reserved range');
+
+const resumed = await run('resume', () => VoidBlocker.resume('ads.example.com'));
+assert('resume clears the pause', resumed['ads.example.com'] === undefined, JSON.stringify(resumed));
+
+const afterResume = await run('resume rules', async () => {
+  await VoidBlocker.syncAllowlist();
+  return VoidApi.api.declarativeNetRequest.getDynamicRules();
+});
+assert('resume removes the paused allow rules', !afterResume.some(
+  (r) => (r.condition.initiatorDomains || []).includes('ads.example.com')
+), JSON.stringify(afterResume.map((r) => r.condition)));
+
+/* An expired pause must be pruned and must not keep the site allowlisted. */
+await run('stale pause', () => VoidApi.api.storage.local.set({
+  pauses: { 'stale.example.com': Date.now() - 1000 }
+}));
+const pruned = await run('prune', () => VoidBlocker.prunePauses());
+assert('expired pause pruned', pruned['stale.example.com'] === undefined, JSON.stringify(pruned));
+
+/* A session pause uses 0 for "until restart" and must survive pruning. */
+await run('session pause', () => VoidBlocker.pauseFor('session.example.com', 0));
+const keptSession = await run('prune session', () => VoidBlocker.prunePauses());
+assert('session pause survives pruning', keptSession['session.example.com'] === 0, JSON.stringify(keptSession));
 
 /* regression: the wrong cookies.remove signature (url, detail) made the clear step a
    silent no-op, which leaked identity A's cookies into identity B. */

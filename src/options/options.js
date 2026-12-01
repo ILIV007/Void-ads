@@ -5,64 +5,123 @@
 
   const send = async (type, payload) => {
     const reply = await api.runtime.sendMessage({ type, payload: payload || {} });
-    if (!reply) throw new Error('no reply');
-    if (!reply.ok) throw new Error(reply.error || 'failed');
+    if (!reply) throw new Error('no reply from the background worker');
+    if (!reply.ok) throw new Error(reply.error || 'request failed');
     return reply.data;
   };
 
+  const note = (text) => { $('import-note').textContent = text || ''; };
+  const initial = (name) => (String(name || '?').trim()[0] || '?').toUpperCase();
+
   let state = null;
+
+  /* Theme lives in settings, so the settings page is the honest place to change
+     it. Dark is the default and the popup's button writes the same key. */
+  const THEMES = ['dark', 'light', 'system'];
+
+  function applyTheme(mode) {
+    const theme = THEMES.includes(mode) ? mode : 'dark';
+    document.documentElement.dataset.theme = theme;
+    for (const button of document.querySelectorAll('#theme-group button')) {
+      const on = button.dataset.themeValue === theme;
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  function renderToggles() {
+    const settings = state.settings;
+    $('toggle-block').checked = !!settings.blockAds;
+    $('toggle-cosmetic').checked = !!settings.cosmetic;
+    $('toggle-autoconsent').checked = !!settings.autoconsent;
+    $('toggle-scriptlets').checked = !!settings.scriptlets;
+    $('toggle-bridge').checked = !!settings.bridge;
+    $('protection-hint').textContent = settings.blockAds ? 'active' : 'paused everywhere';
+    document.documentElement.dataset.protection = settings.blockAds ? 'on' : 'off';
+    if (state.canContainers) {
+      $('row-containers').hidden = false;
+      $('toggle-containers').checked = !!settings.useContainers;
+    }
+    $('mode-hint').textContent = state.mode === 'container'
+      ? 'Firefox containers · non-destructive'
+      : 'Chrome · cookie-jar swapping';
+  }
 
   function renderIdentities() {
     const body = $('identity-rows');
     body.textContent = '';
+
+    if (!state.identities.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 5;
+      td.className = 'note';
+      td.textContent = 'No identities yet.';
+      tr.append(td);
+      body.append(tr);
+      return;
+    }
+
     for (const identity of state.identities) {
       const tr = document.createElement('tr');
+      const isActive = identity.id === state.activeIdentityId;
 
-      const nameTd = document.createElement('td');
+      const nameCell = document.createElement('td');
       const input = document.createElement('input');
       input.type = 'text';
+      input.className = 'name-input';
       input.value = identity.name;
       input.maxLength = 24;
-      input.style.cssText = 'width:100%;background:transparent;border:0;padding:2px 0;font-weight:600';
+      input.setAttribute('aria-label', `Name for ${identity.name}`);
       input.addEventListener('change', async () => {
-        await send(M.RENAME, { id: identity.id, name: input.value });
-        await load();
+        const name = input.value.trim();
+        if (!name) { input.value = identity.name; return; }
+        try { await send(M.RENAME, { id: identity.id, name }); await load(); }
+        catch (error) { note(String(error.message || error)); input.value = identity.name; }
       });
-      nameTd.append(input);
+      nameCell.append(input);
 
-      const modeTd = document.createElement('td');
-      modeTd.textContent = state.mode === 'container'
+      const modeCell = document.createElement('td');
+      modeCell.textContent = state.mode === 'container'
         ? (identity.containerId ? 'container' : 'container (pending)')
         : 'cookie jar';
 
-      const savedTd = document.createElement('td');
-      savedTd.textContent = state.mode === 'container' ? '—' : String(identity.cookies || 0);
+      const savedCell = document.createElement('td');
+      savedCell.className = 'num';
+      savedCell.textContent = state.mode === 'container' ? '—' : String(identity.cookies || 0);
 
-      const switchTd = document.createElement('td');
-      switchTd.textContent = String(identity.switches || 0);
+      const switchCell = document.createElement('td');
+      switchCell.className = 'num';
+      switchCell.textContent = String(identity.switches || 0);
 
-      const actions = document.createElement('td');
-      actions.style.textAlign = 'right';
-      const use = document.createElement('button');
-      use.className = 'ghost';
-      use.textContent = identity.id === state.activeIdentityId ? 'active' : 'use';
-      use.disabled = identity.id === state.activeIdentityId;
-      use.addEventListener('click', async () => {
-        await send(M.SWITCH, { id: identity.id });
-        await load();
-      });
-      const del = document.createElement('button');
-      del.className = 'ghost';
-      del.textContent = 'delete';
-      del.style.marginInlineStart = '6px';
-      del.addEventListener('click', async () => {
-        if (!confirm(`Delete "${identity.name}"?`)) return;
+      const actionCell = document.createElement('td');
+      actionCell.className = 'actions';
+      if (isActive) {
+        const badge = document.createElement('span');
+        badge.className = 'badge active';
+        badge.textContent = 'active';
+        actionCell.append(badge);
+      } else {
+        const use = document.createElement('button');
+        use.className = 'ghost';
+        use.textContent = 'Use';
+        use.addEventListener('click', async () => {
+          use.disabled = true;
+          try { await send(M.SWITCH, { id: identity.id }); await load(); }
+          catch (error) { note(String(error.message || error)); use.disabled = false; }
+        });
+        actionCell.append(use);
+      }
+      const remove = document.createElement('button');
+      remove.className = 'ghost';
+      remove.textContent = 'Delete';
+      remove.addEventListener('click', async () => {
+        if (!confirm(`Delete "${identity.name}"? Its saved cookies go with it.`)) return;
         await send(M.DELETE, { id: identity.id });
         await load();
       });
-      actions.append(use, del);
+      actionCell.append(remove);
 
-      tr.append(nameTd, modeTd, savedTd, switchTd, actions);
+      tr.append(nameCell, modeCell, savedCell, switchCell, actionCell);
       body.append(tr);
     }
   }
@@ -72,8 +131,9 @@
     chips.textContent = '';
     if (!state.allowlist.length) {
       const empty = document.createElement('span');
-      empty.className = 'limits';
-      empty.textContent = 'Nothing allowed yet.';
+      empty.className = 'note';
+      empty.style.margin = '0';
+      empty.textContent = 'No sites allowed.';
       chips.append(empty);
       return;
     }
@@ -83,7 +143,8 @@
       chip.append(document.createTextNode(domain));
       const remove = document.createElement('button');
       remove.textContent = '×';
-      remove.title = 'Remove';
+      remove.title = `Remove ${domain}`;
+      remove.setAttribute('aria-label', `Remove ${domain}`);
       remove.addEventListener('click', async () => {
         await send(M.ALLOW_REMOVE, { domain });
         await load();
@@ -93,33 +154,48 @@
     }
   }
 
-  function renderUpdates(status) {
-    const u = status || {};
-    const note = $('update-note');
-    const stagedBox = $('update-staged');
-    if (!u.enabled) {
-      note.textContent = 'Updates are off. Enter an endpoint to enable them.';
-    } else if (u.applied) {
-      const when = new Date(u.applied.appliedAt || Date.now()).toLocaleString();
-      note.textContent = `Applied ${u.applied.count} rules from ${u.applied.endpoint} at ${when}. ` +
-        `${u.activeRules} remote rules active.`;
-    } else {
-      note.textContent = `No remote list applied. ${u.activeRules} remote rules active.`;
+  function renderUpdates(updates, pulls) {
+    const status = updates || {};
+    $('update-hint').textContent = status.enabled ? `${status.activeRules} remote rules active` : 'off';
+
+    if (document.activeElement !== $('update-endpoint')) {
+      $('update-endpoint').value = status.endpoint || '';
     }
 
-    stagedBox.textContent = '';
-    if (!u.staged) { stagedBox.hidden = true; return; }
-    stagedBox.hidden = false;
+    const text = $('update-note');
+    if (!status.enabled) {
+      text.textContent = 'Updates are off. Nothing is fetched until you enter an endpoint.';
+    } else if (status.applied) {
+      const when = new Date(status.applied.appliedAt || Date.now()).toLocaleString();
+      text.textContent = `Applied ${status.applied.count} rules from ${status.applied.endpoint} on ${when}.`;
+    } else if (pulls) {
+      text.textContent = pulls;
+    } else {
+      text.textContent = 'No remote list applied yet.';
+    }
+    if (pulls && status.enabled) text.textContent = pulls;
+
+    const box = $('update-staged');
+    box.textContent = '';
+    if (!status.staged) { box.hidden = true; return; }
+    box.hidden = false;
+
+    const head = document.createElement('div');
+    head.className = 'staged-head';
+
     const label = document.createElement('span');
-    label.className = 'limits';
-    label.textContent = `${u.staged.count} rules are waiting for your approval:`;
+    label.className = 'note';
+    label.style.margin = '0';
+    label.textContent = `${status.staged.count} rules are waiting for approval, no pin set.`;
+
     const apply = document.createElement('button');
     apply.textContent = 'Apply';
     apply.addEventListener('click', async () => {
       const result = await send(M.UPDATE_APPLY);
-      if (result && result.ok === false) { note.textContent = `Refused: ${result.reason}`; return; }
+      if (result && result.ok === false) { text.textContent = `Refused: ${result.reason}`; return; }
       await load();
     });
+
     const discard = document.createElement('button');
     discard.className = 'ghost';
     discard.textContent = 'Discard';
@@ -127,78 +203,144 @@
       await send(M.UPDATE_CLEAR);
       await load();
     });
-    stagedBox.append(label, apply, discard);
-    for (const domain of u.staged.domains || []) {
-      const chip = document.createElement('span');
-      chip.className = 'chip';
-      chip.textContent = domain;
-      stagedBox.append(chip);
+
+    head.append(label, apply, discard);
+    box.append(head);
+
+    if ((status.staged.domains || []).length) {
+      const chips = document.createElement('div');
+      chips.className = 'chips';
+      chips.style.marginTop = '0';
+      for (const domain of status.staged.domains) {
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.textContent = domain;
+        chips.append(chip);
+      }
+      box.append(chips);
     }
   }
 
-  async function load() {
+  async function load(pulls) {
     state = await send(M.STATE);
+    applyTheme(state.settings.theme);
+    renderToggles();
     renderIdentities();
     renderAllowlist();
+
     const status = await send(M.STATUS);
-    $('export-note').textContent = `Mode: ${state.mode}. Static ruleset ${status.blockAds ? 'on' : 'off'}, ${status.dynamicRuleCount} dynamic allow rules.`;
+    $('export-note').textContent =
+      `${status.blockAds ? 'blocking on' : 'blocking off'} · ${status.dynamicRuleCount} dynamic rules`;
+
     const updates = await send(M.UPDATE_STATUS);
-    if (document.activeElement !== $('update-endpoint')) $('update-endpoint').value = updates.endpoint || '';
-    renderUpdates(updates);
+    renderUpdates(updates, pulls);
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
-    await load();
+    const manifest = api.runtime.getManifest ? api.runtime.getManifest() : null;
+    if (manifest && manifest.version) $('version').textContent = `v${manifest.version}`;
+
+    try { await load(); } catch (error) { note(String(error.message || error)); }
+
+    $('theme-group').addEventListener('click', async (event) => {
+      const button = event.target.closest('button[data-theme-value]');
+      if (!button) return;
+      const theme = button.dataset.themeValue;
+      applyTheme(theme);
+      try {
+        await send(M.TOGGLE, { key: 'theme', value: theme });
+        if (state) state.settings.theme = theme;
+        note('');
+      } catch (error) { note(String(error.message || error)); }
+    });
+
+    const toggles = [
+      ['toggle-block', 'blockAds'],
+      ['toggle-cosmetic', 'cosmetic'],
+      ['toggle-autoconsent', 'autoconsent'],
+      ['toggle-scriptlets', 'scriptlets'],
+      ['toggle-bridge', 'bridge'],
+      ['toggle-containers', 'useContainers']
+    ];
+    for (const [id, key] of toggles) {
+      $(id).addEventListener('change', async (event) => {
+        try { await send(M.TOGGLE, { key, value: event.target.checked }); await load(); }
+        catch (error) { note(String(error.message || error)); }
+      });
+    }
 
     $('add-identity').addEventListener('click', async () => {
       const name = $('new-name').value.trim();
       if (!name) return;
-      await send(M.CREATE, { name });
-      $('new-name').value = '';
-      await load();
+      try {
+        await send(M.CREATE, { name });
+        $('new-name').value = '';
+        await load();
+      } catch (error) { note(String(error.message || error)); }
     });
 
     $('add-allow').addEventListener('click', async () => {
       const domain = $('allow-domain').value.trim();
       if (!domain) return;
-      await send(M.ALLOW_ADD, { domain });
-      $('allow-domain').value = '';
-      await load();
+      try {
+        await send(M.ALLOW_ADD, { domain });
+        $('allow-domain').value = '';
+        await load();
+      } catch (error) { note(String(error.message || error)); }
     });
 
     $('update-check').addEventListener('click', async () => {
       const endpoint = $('update-endpoint').value.trim();
       const pin = $('update-pin').value.trim();
+      const button = $('update-check');
+      button.disabled = true;
       $('update-note').textContent = 'Checking…';
-      const result = await send(M.UPDATE_CHECK, { endpoint, pin });
-      if (result && result.ok === false) {
-        $('update-note').textContent = `Refused: ${result.reason}`;
-        return;
+      try {
+        const result = await send(M.UPDATE_CHECK, { endpoint, pin });
+        if (result && result.ok === false) {
+          await load(`Refused: ${result.reason}`);
+          return;
+        }
+        const message = result && result.applied
+          ? `Applied ${result.count} rules. sha256 verified.`
+          : `Staged ${result.count} rules. Review the domains, then apply.`;
+        await load(message);
+      } catch (error) {
+        $('update-note').textContent = String(error.message || error);
+      } finally {
+        button.disabled = false;
       }
-      if (result && result.applied) {
-        $('update-note').textContent = `Applied ${result.count} rules (sha256 verified).`;
-      }
-      await load();
     });
 
     $('export').addEventListener('click', async () => {
       const data = await api.storage.local.get(null);
+      delete data.stagedRemote;
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
       link.download = `void-ads-backup-${new Date().toISOString().slice(0, 10)}.json`;
       link.click();
       URL.revokeObjectURL(link.href);
+      note('Backup saved. Staged updates are excluded.');
     });
 
     $('import').addEventListener('click', () => $('import-file').click());
     $('import-file').addEventListener('change', async (event) => {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      await api.storage.local.set(parsed);
-      await load();
+      try {
+        const parsed = JSON.parse(await file.text());
+        const allowed = ['identities', 'activeIdentityId', 'allowlist', 'settings', 'scratch', 'hidden', 'consentedHosts', 'updates'];
+        const clean = {};
+        for (const key of allowed) if (key in parsed) clean[key] = parsed[key];
+        await api.storage.local.set(clean);
+        note('Imported. Reload the page for cosmetic changes.');
+        await load();
+      } catch (error) {
+        note(`Import failed: ${error.message}`);
+      } finally {
+        event.target.value = '';
+      }
     });
   });
 })();

@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation — Void Ads</title>
+<meta name="description" content="Complete Void Ads documentation: install, the popup and settings page, identity switching, the element picker, the filter pipeline, updates, troubleshooting and uninstall.">
+<link rel="icon" href="brand/icon128.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <svg class="mark" viewBox="0 0 512 512" aria-hidden="true">
+        <path d="M 222 400 A 166 166 0 1 1 290 400" fill="none" stroke="currentColor" stroke-width="37" stroke-linecap="round"/>
+        <path d="M 256 160 L 320 183 Q 328 186 328 195 L 328 253 Q 328 292 256 326 Q 184 292 184 253 L 184 195 Q 184 186 192 183 Z" fill="currentColor"/>
+      </svg>
+      Void Ads
+    </a>
+    <div class="links">
+      <a href="index.html">Home</a>
+      <a href="docs.html" aria-current="page">Docs</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a class="cta" href="https://github.com/ILIV007/Void-ads">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero slim">
+  <div class="wrap" style="text-align:left">
+    <h1>Documentation</h1>
+    <p class="meta">Applies to Void Ads 0.6.0 · Chrome 116+ · Firefox 128+</p>
+  </div>
+</header>
+
+<section style="padding-top:26px">
+  <div class="wrap">
+    <nav class="toc" aria-label="Contents">
+      <a href="#install">1. Install</a>
+      <a href="#build">2. Build from source</a>
+      <a href="#popup">3. The popup</a>
+      <a href="#settings">4. The settings page</a>
+      <a href="#identities">5. Identities and sessions</a>
+      <a href="#picker">6. Hiding a specific element</a>
+      <a href="#protection">7. Allowlist, pause and what wins</a>
+      <a href="#theme">8. Theme</a>
+      <a href="#filters">9. The filter engine</a>
+      <a href="#updates">10. Filter updates</a>
+      <a href="#shortcuts">11. Keyboard shortcuts</a>
+      <a href="#trouble">12. Troubleshooting</a>
+      <a href="#remove">13. Uninstall and data removal</a>
+      <a href="#files">14. File map</a>
+      <a href="#test">15. Tests and verification</a>
+    </nav>
+
+    <div class="prose">
+
+      <h2 id="install">1. Install</h2>
+      <p>
+        Void Ads ships as a zip because it is a plain unpacked extension. There is no store listing, no
+        account, and no installer. You unzip it and point the browser at the folder.
+      </p>
+
+      <h3>Chrome 116 or newer</h3>
+      <ol>
+        <li>Download <span class="mono">void-ads-chrome.zip</span> from the
+          <a href="https://github.com/ILIV007/Void-ads/releases/latest">latest release</a> and unzip it
+          anywhere permanent — not your Downloads folder, because Chrome reads the folder every time it
+          starts.</li>
+        <li>Open <span class="mono">chrome://extensions</span>.</li>
+        <li>Turn on <strong>Developer mode</strong> (top right).</li>
+        <li>Click <strong>Load unpacked</strong> and select the unzipped folder (the one containing
+          <span class="mono">manifest.json</span>).</li>
+        <li>Pin the icon: the puzzle-piece menu → pin Void Ads.</li>
+      </ol>
+      <p>
+        Chrome may offer to disable developer-mode extensions on startup. Void Ads is unsigned, so accept
+        the prompt to keep it.
+      </p>
+
+      <h3>Firefox 128 or newer</h3>
+      <ol>
+        <li>Download <span class="mono">void-ads-firefox.zip</span> and unzip it.</li>
+        <li>Open <span class="mono">about:debugging#/runtime/this-firefox</span>.</li>
+        <li>Click <strong>Load Temporary Add-on…</strong> and pick
+          <span class="mono">manifest.json</span> inside the folder.</li>
+        <li>Run it again after every Firefox restart — temporary add-ons are not persistent, and Firefox
+          has no way to install an unsigned permanent extension outside the Developer Edition.</li>
+      </ol>
+
+      <div class="note">
+        <strong>Updating a manual install</strong> is manual too: unzip the new release over the old
+        folder, then press the reload button on <span class="mono">chrome://extensions</span>. Your
+        settings, identities and allowlist live in browser storage and survive the swap.
+      </div>
+
+      <h2 id="build">2. Build from source</h2>
+      <p>Two commands, one dev dependency (the build-time filter parser):</p>
+      <pre>npm install
+npm run build        # compiles filters, then writes dist/chrome and dist/firefox</pre>
+      <p>Other scripts you will want:</p>
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            <tr><td><span class="mono">npm test</span></td><td>the mocked-API unit suite, no browser needed</td></tr>
+            <tr><td><span class="mono">npm run test:e2e</span></td><td>drives a real Chrome over CDP with the built extension installed</td></tr>
+            <tr><td><span class="mono">npm run verify</span></td><td>checks the built output: rule schema, permissions, icon states, byte parity</td></tr>
+            <tr><td><span class="mono">npm run package</span></td><td>writes stable-named release zips into <span class="mono">release/</span></td></tr>
+            <tr><td><span class="mono">npm run icons</span></td><td>re-renders every icon and logo from the design geometry</td></tr>
+            <tr><td><span class="mono">npm run shots</span></td><td>screenshots the popup and settings page in both themes</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <span class="mono">@adguard/agtree</span> is a <strong>dev dependency only</strong> — the parser
+        never enters <span class="mono">dist/</span>, and <span class="mono">npm run verify</span> fails the
+        build if it appears in shipped code.
+      </p>
+
+      <h2 id="popup">3. The popup</h2>
+      <p>
+        Click the toolbar icon. The panel is organised by how often you need each control, and reads top
+        to bottom in that order.
+      </p>
+
+      <h3>The ring and the number</h3>
+      <p>
+        The count is how many requests were stopped before the page finished loading, read from the
+        browser's own matched-rule log (<span class="mono">declarativeNetRequest.getMatchedRules</span>).
+        It is not an estimate, and it belongs to the tab, not to the browser session.
+      </p>
+      <p>
+        Chrome only. Firefox exposes no per-tab rule log, so the panel says so instead of inventing a
+        number.
+      </p>
+
+      <h3>Pause on this site</h3>
+      <p>
+        Three choices: 15 minutes, one hour, or until the browser restarts. While a pause is running the
+        card replaces the buttons with a countdown and a <strong>Resume</strong> button.
+      </p>
+      <p>
+        A pause is stored as a timestamp, so it survives a service-worker restart. Expiry is pruned when
+        the extension boots, when you switch tabs, and when you open the panel — there is no background
+        timer and no alarm permission.
+      </p>
+
+      <h3>Stopped here</h3>
+      <p>
+        The five busiest hostnames on this page, each with how many requests it lost. Useful when a site
+        half-works: if you can see which host was blocked, you can decide whether to allow the site or
+        hide one element instead.
+      </p>
+
+      <h3>Identity</h3>
+      <p>
+        The active session. Tap the card to expand it: every identity, one click to switch, and an inline
+        field to create a new one. See <a href="#identities">section 5</a> for what switching actually does
+        in each browser.
+      </p>
+
+      <h3>Block an element…</h3>
+      <p>
+        Puts the page into picker mode: hovering outlines the element under the cursor, clicking hides it
+        and stores the selector, <span class="mono">Esc</span> cancels. The panel closes first so the page
+        is fully usable. See <a href="#picker">section 6</a>.
+      </p>
+
+      <h3>Protection on this site</h3>
+      <p>
+        The small switch at the bottom. Turning it off adds the site to the allowlist permanently;
+        turning it back on removes it. It is deliberately quiet — it is the control you touch least.
+      </p>
+
+      <h3>The two header buttons</h3>
+      <p>
+        Left: theme, cycling dark → light → system. Right: the settings page.
+      </p>
+
+      <h2 id="settings">4. The settings page</h2>
+      <p>Six cards, each one thing:</p>
+      <figure style="margin:18px 0 22px">
+        <img src="shots/options-dark.png" alt="The Void Ads settings page" style="width:100%;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.45)" loading="lazy">
+      </figure>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Card</th><th>What you can do</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Protection</td>
+              <td>Master switch for blocking; cosmetic hiding; cookie-banner rejection; adblock-wall removal;
+                  the per-identity clipboard bridge; and containers on Firefox.</td>
+            </tr>
+            <tr>
+              <td>Identities</td>
+              <td>Create, rename, delete and switch. Each row shows the mode, how many cookies are saved, and
+                  how many switches it has been through.</td>
+            </tr>
+            <tr>
+              <td>Allowlist</td>
+              <td>Sites where blocking is off. Add a domain, remove one, see the current list.</td>
+            </tr>
+            <tr>
+              <td>Filter updates</td>
+              <td>An https endpoint and an optional sha256 pin. Check, stage, apply, discard.</td>
+            </tr>
+            <tr>
+              <td>Data</td>
+              <td>Export everything as JSON, import it back, or clear local data.</td>
+            </tr>
+            <tr>
+              <td>What this is not</td>
+              <td>The same honest list as on the home page, in the product itself, so nobody has to read a
+                  README to find out what is missing.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="identities">5. Identities and sessions</h2>
+      <p>
+        An identity is a named session: the cookies one account would see. Switching between them is what
+        AdsPower's control plane does, and the two browsers force two different implementations.
+      </p>
+
+      <h3>Firefox — real containers</h3>
+      <p>
+        Each identity is mapped to a <span class="mono">contextualIdentities</span> container. Switching
+        does not delete anything: both sessions can be open at once in different tabs, and the identity you
+        select becomes the default for new tabs. This is the non-destructive path and the reason Firefox is
+        the nicer place to run Void Ads.
+      </p>
+
+      <h3>Chrome — cookie-jar swapping</h3>
+      <p>
+        Chrome gives extensions one cookie jar per profile, so switching identities means:
+      </p>
+      <ol>
+        <li>Capture the current identity's cookies into its stored jar.</li>
+        <li>Remove every cookie belonging to a domain any identity has touched.</li>
+        <li>Restore the target identity's cookies for those domains.</li>
+      </ol>
+      <div class="note">
+        <strong>This is destructive while it happens.</strong> Cookies for sites in your identities' scope
+        are removed from the browser and re-added from the target jar. Sites you are signed into in the
+        <em>other</em> identity will be signed out — that is the point — and any cookie the current
+        identity did not have stored is lost when you switch away. The popup warns you by closing the
+        panel after a switch. If you need two accounts side by side without this, use Firefox or a second
+        browser profile.
+      </div>
+      <p>
+        Expired cookies are skipped rather than restored, because writing an expired cookie deletes it.
+        Domain cookies keep their subdomain scope. All three of those behaviours are covered by tests,
+        because each one was a real bug once.
+      </p>
+
+      <h2 id="picker">6. Hiding a specific element</h2>
+      <p>
+        Cosmetic rules cover the common ad containers. For everything else:
+      </p>
+      <ol>
+        <li>Open the popup and press <strong>Block an element…</strong>.</li>
+        <li>The cursor becomes a crosshair. Hover to outline an element.</li>
+        <li>Click it. The element disappears and the selector is saved for that host.</li>
+        <li><span class="mono">Esc</span> cancels without saving.</li>
+      </ol>
+      <p>
+        A selector is only stored if it can be expressed stably (an id, a class path, or an attribute
+        path). If the page gives nothing stable to hold on to, the click is refused rather than saving a
+        rule that would match half the internet. The list is capped at 200 selectors per host.
+      </p>
+      <p>
+        Right-click → <em>hide this element on this site</em> does the same thing without the picker, for
+        when the element is already under the cursor.
+      </p>
+
+      <h2 id="protection">7. Allowlist, pause and what wins</h2>
+      <p>
+        Three things can stop blocking on a page, and they are not the same thing:
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>State</th><th>Set from</th><th>Lasts</th><th>Icon</th></tr></thead>
+          <tbody>
+            <tr><td>Protection off (global)</td><td>Settings → Protection</td><td>until you turn it back on</td><td>ring only</td></tr>
+            <tr><td>Allowed on this site</td><td>Popup, bottom switch</td><td>permanent, per host</td><td>ring only</td></tr>
+            <tr><td>Paused</td><td>Popup, pause card</td><td>15 min / 1 hour / until restart</td><td>ring only</td></tr>
+            <tr><td>Protected</td><td>default</td><td>—</td><td>ring + shield</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        An allowlisted or paused host gets two dynamic allow rules: one so its own requests are never
+        blocked, and one so nothing is blocked while you are browsing it. The second is the one people
+        actually mean by "allow this site". Blocking rules win over allow rules by default in Chrome, which
+        is why the allow rules carry priority 10.
+      </p>
+
+      <h2 id="theme">8. Theme</h2>
+      <p>
+        Dark is the default and is written on <span class="mono">:root</span>, so the first paint is already
+        correct — there is no flash of the wrong palette. Light is the override, and <em>system</em> follows
+        <span class="mono">prefers-color-scheme</span>. The popup button and the settings page segment write
+        the same key, so they cannot disagree.
+      </p>
+
+      <h2 id="filters">9. The filter engine</h2>
+      <p>
+        The engine runs at build time and never ships. That is the whole reason this extension is tens of
+        kilobytes while a full blocker is tens of megabytes: the browser only ever loads pre-compiled
+        declarative rules.
+      </p>
+      <pre>filters.config.json     which sources to compile, and where
+filters/core.txt        the static list, in plain adblock syntax
+filters/remote.txt      the supplement that becomes a refreshable delta
+npm run build:filters   recompile rules/void-ads.json + the cosmetic map</pre>
+
+      <h3>What compiles</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Modifier</th><th>Becomes</th></tr></thead>
+          <tbody>
+            <tr><td><span class="mono">$script</span>, <span class="mono">$image</span>, <span class="mono">$xhr</span>, …</td><td><span class="mono">condition.resourceTypes</span></td></tr>
+            <tr><td><span class="mono">$third-party</span> / <span class="mono">$first-party</span></td><td><span class="mono">condition.domainType</span></td></tr>
+            <tr><td><span class="mono">$domain=a.com,b.com</span></td><td><span class="mono">condition.initiatorDomains</span></td></tr>
+            <tr><td><span class="mono">$domain=~a.com</span></td><td><span class="mono">condition.excludedInitiatorDomains</span></td></tr>
+            <tr><td><span class="mono">$denyallow=a.com</span></td><td><span class="mono">condition.excludedRequestDomains</span></td></tr>
+            <tr><td><span class="mono">$important</span></td><td>priority 2 (block) or 4 (exception)</td></tr>
+            <tr><td><span class="mono">@@</span></td><td><span class="mono">allow</span> at priority 3</td></tr>
+            <tr><td><span class="mono">/regex/</span></td><td><span class="mono">regexFilter</span>, refused if not RE2-safe</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>What does not compile</h3>
+      <p>
+        <span class="mono">$csp</span>, <span class="mono">$redirect</span>,
+        <span class="mono">$removeparam</span>, <span class="mono">$replace</span>,
+        <span class="mono">$header</span>, <span class="mono">$cookie</span>,
+        <span class="mono">$removeheader</span>, scriptlet directives,
+        <span class="mono">$badfilter</span>, non-RE2 regex, and anything longer than 2048 characters.
+        Every skip is counted and named in <span class="mono">rules/build-info.json</span> — the compiler
+        converts a rule or reports it, it never drops one silently.
+      </p>
+
+      <h2 id="updates">10. Filter updates</h2>
+      <p>
+        A blocking list goes stale. Void Ads can refresh it without ever running a parser in the browser:
+        the update is a JSON array of declarative rules, compiled on the server side by the same script you
+        can run yourself.
+      </p>
+      <pre>npm run build:remote        # writes remote/void-ads-filters-s1.json, prints its sha256
+npm run build:remote:pin    # writes that sha256 into src/shared/updates.js</pre>
+      <p>Host the file over https, then paste the URL into Settings → Filter updates.</p>
+
+      <h3>The trust model</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Situation</th><th>Behaviour</th></tr></thead>
+          <tbody>
+            <tr><td>Pin set, hash matches</td><td class="yes">Applied immediately</td></tr>
+            <tr><td>Pin set, hash differs</td><td class="no">Refused — checksum mismatch</td></tr>
+            <tr><td>No pin, payload valid</td><td>Staged. The settings page lists the domains it would add and waits for your Apply.</td></tr>
+            <tr><td>Unknown condition key, <span class="mono">redirect</span>, non block/allow action</td><td class="no">Whole payload refused, all or none</td></tr>
+            <tr><td>Over the rule cap</td><td class="no">Refused</td></tr>
+            <tr><td>Plain <span class="mono">http://</span> endpoint</td><td class="no">Refused, except a loopback host for testing</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Remote rules live in a reserved id range (20000–27999) and never collide with the static ruleset or
+        the allowlist. Applying a delta does not touch either, and <strong>Discard</strong> removes every
+        remote rule again. The endpoint is empty out of the box: nothing is fetched until you set one.
+      </p>
+
+      <h2 id="shortcuts">11. Keyboard shortcuts</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Shortcut</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td><span class="mono">Ctrl+Shift+4</span></td><td>Copy the selected text into this identity's clipboard slot</td></tr>
+            <tr><td><span class="mono">Ctrl+Shift+5</span></td><td>Paste that identity's clipboard slot into the focused field</td></tr>
+            <tr><td><span class="mono">Ctrl+Shift+3</span></td><td>Cycle to the next identity</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Each identity keeps its own slot, so two accounts cannot paste each other's text. The slots exist
+        because AdsPower has them and because they are genuinely useful when you are logged into the same
+        site twice.
+      </p>
+
+      <h2 id="trouble">12. Troubleshooting</h2>
+
+      <h3>A site broke</h3>
+      <p>
+        Pause it from the popup (15 minutes is usually enough) rather than adding it to the allowlist
+        forever. If the site keeps breaking, hide the specific element instead of allowing the whole host.
+      </p>
+
+      <h3>The count stays at zero</h3>
+      <p>
+        Either nothing on that page matched, or you are on a browser page
+        (<span class="mono">chrome://</span>, <span class="mono">about:</span>) where content scripts
+        cannot run, or you are on Firefox, which has no per-tab rule log.
+      </p>
+
+      <h3>The icon shows the ring without the shield</h3>
+      <p>
+        Protection is off for that page: a pause is running, the site is allowlisted, or the master switch
+        is off. The popup's bottom row tells you which.
+      </p>
+
+      <h3>"Block an element" did nothing</h3>
+      <p>
+        Content scripts cannot run on browser-internal pages, the Chrome Web Store, or PDFs. On ordinary
+        pages, a click that finds no stable selector is refused instead of saving a bad rule.
+      </p>
+
+      <h3>Firefox lost the extension</h3>
+      <p>
+        Temporary add-ons are removed on restart. Load it again from
+        <span class="mono">about:debugging</span>. Settings survive.
+      </p>
+
+      <h3>Chrome disabled it</h3>
+      <p>
+        Developer-mode extensions can be turned off at startup. Re-enable it on
+        <span class="mono">chrome://extensions</span>. Nothing else changes.
+      </p>
+
+      <h3>Cookie banners still appear</h3>
+      <p>
+        Autoconsent is a curated list of known reject buttons, not a general CMP engine. If a banner is
+        not recognised, hide it with the element picker — that is per host and permanent.
+      </p>
+
+      <h2 id="remove">13. Uninstall and data removal</h2>
+      <ul>
+        <li><strong>Settings → Data → Clear</strong> wipes identities, cookie jars, the allowlist, hidden
+          elements, pauses, the update endpoint and the pin.</li>
+        <li><strong>Removing the extension</strong> deletes everything it stored through the browser, because
+          it all lives in extension storage.</li>
+        <li><strong>Cookies already in your browser stay yours.</strong> Void Ads never owned them; on Chrome
+          it only removes and restores them while swapping identities.</li>
+      </ul>
+      <p>See the <a href="privacy.html">privacy policy</a> for the full inventory.</p>
+
+      <h2 id="files">14. File map</h2>
+      <pre>filters.config.json   build recipe: sources, outputs, limits
+filters/              core.txt (static), remote.txt (refreshable supplement)
+remote/               the published delta artifact (generated)
+rules/                void-ads.json + build-info.json (generated)
+scripts/
+  build-filters.mjs   load → parse → compile → write
+  lib/filter-compiler.mjs  pure AST → declarative rules / cosmetics
+  build.mjs           emit dist/chrome and dist/firefox
+  build-updates.mjs   compile the refreshable delta
+  make-icons.mjs      render every icon and logo
+  package.mjs         stable-named release zips
+  shoot-pages.mjs     screenshot the real pages in both themes
+  verify.mjs          assert the built artifacts are correct
+src/
+  shared/             api wrapper, message names, theme tokens, update config
+  background/         service worker, router, identities, blocker, bridge, tracker, updater
+  content/            cosmetics + picker, autoconsent, adblock-wall scriptlet
+  popup/              the toolbar panel
+  options/            the settings page
+  icons/              icon{16,32,48,128,256,512}[-off].png + logo.svg
+test/                 smoke.mjs (mocked API), chrome-e2e.mjs (real Chrome over CDP)
+docs/                 this site, feature parity, reverse-engineering findings</pre>
+
+      <h2 id="test">15. Tests and verification</h2>
+      <p>
+        Three gates, all runnable locally:
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Command</th><th>What it proves</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="mono">npm test</span></td>
+              <td>Pure-logic behaviour against a mocked browser API: cookie jar capture/clear/restore,
+                  domain scope, expired cookies, allowlist rules, pause windows and pruning, remote payload
+                  validation, ruleset schema.</td>
+            </tr>
+            <tr>
+              <td><span class="mono">npm run test:e2e</span></td>
+              <td>The real thing: loads the built extension into Chrome over CDP, then verifies boot,
+                  ruleset activation, actual network blocking, cosmetic injection, the picker, consent
+                  rejection, wall removal, per-tab counts, identity switching, and every popup zone.</td>
+            </tr>
+            <tr>
+              <td><span class="mono">npm run verify</span></td>
+              <td>The artifacts, not the source: rule id contiguity, exact permission set, both icon states
+                  shipped, byte-parity between compiled sources and <span class="mono">dist/</span>,
+                  checksums, Firefox carrying no service worker, and no parser import in the bundle.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <span class="mono">--load-extension</span> no longer loads unpacked extensions in current Chrome, so
+        the e2e suite uses the CDP <span class="mono">Extensions.loadUnpacked</span> command. That
+        distinction is why the suite kept working across Chrome 158.
+      </p>
+
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>MIT licensed.</span>
+    <a href="index.html">Home</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="terms.html">Terms</a>
+    <a href="https://github.com/ILIV007/Void-ads">Source</a>
+    <span class="spacer mono">Void Ads</span>
+  </div>
+</footer>
+
+</body>
+</html>

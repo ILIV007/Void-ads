@@ -40,6 +40,7 @@
         activeIdentityId: st.activeIdentityId,
         settings: st.settings,
         allowlist: st.allowlist,
+        pauses: await B.prunePauses(),
         canContainers: globalThis.VoidApi.hasContainers,
         mode: (globalThis.VoidApi.hasContainers && st.settings.useContainers) ? 'container' : 'cookiejar'
       };
@@ -56,8 +57,25 @@
       if (key === 'blockAds') await B.syncRuleset();
       return settings;
     },
-    [M.ALLOW_ADD]: ({ domain }) => B.addAllow(domain),
-    [M.ALLOW_REMOVE]: ({ domain }) => B.removeAllow(domain),
+    [M.ALLOW_ADD]: async ({ domain }) => {
+      const list = await B.addAllow(domain);
+      await B.paintIcon();
+      return list;
+    },
+    [M.ALLOW_REMOVE]: async ({ domain }) => {
+      const list = await B.removeAllow(domain);
+      await B.paintIcon();
+      return list;
+    },
+    [M.PAUSE]: async ({ host, minutes }) => {
+      const pauses = await B.pauseFor(host, Number(minutes) || 0);
+      await B.syncRuleset();
+      return { pauses };
+    },
+    [M.RESUME]: async ({ host }) => {
+      const pauses = await B.resume(host);
+      return { pauses };
+    },
     [M.STATUS]: () => B.status(),
     [M.STATS]: async ({ tabId }) => T ? T.countForTab(tabId) : { supported: false, count: 0, domains: [] },
     [M.UPDATE_STATUS]: () => U.status(),
@@ -91,6 +109,27 @@
       try { await api.tabs.sendMessage(info.tabId, { type: 'va:hide-element' }); } catch (_) { /* restricted page */ }
     }
   });
+
+  /* The toolbar icon follows the page: off for allowlisted sites, otherwise the
+     global state. Repaint on activation and on navigation. */
+  if (api.tabs.onActivated) {
+    api.tabs.onActivated.addListener(({ tabId }) => {
+      ready
+        .then(async () => {
+          await B.prunePauses();
+          /* only rewrite dynamic rules when an expired pause was actually dropped */
+          if (B.tookPruneChange()) await B.syncAllowlist();
+          await B.paintTabIcon(tabId);
+        })
+        .catch(() => {});
+    });
+  }
+  if (api.tabs.onUpdated) {
+    api.tabs.onUpdated.addListener((tabId, info) => {
+      if (!info || (!info.url && info.status !== 'complete')) return;
+      ready.then(() => B.paintTabIcon(tabId)).catch(() => {});
+    });
+  }
 
   api.runtime.onInstalled.addListener(boot);
   api.runtime.onStartup && api.runtime.onStartup.addListener(boot);

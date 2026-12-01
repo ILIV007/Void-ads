@@ -1,16 +1,50 @@
-# Void Ads
+<p align="center">
+  <img src="src/icons/logo.svg" width="112" height="112" alt="Void Ads">
+</p>
 
-**Ad blocking, consent rejection and identity isolation in one lightweight extension.**
+<h1 align="center">Void Ads</h1>
+
+<p align="center"><strong>Ad blocking, consent rejection and identity isolation in one lightweight extension.</strong></p>
+
+<p align="center">
+  <a href="https://iliv007.github.io/Void-ads/">Website</a> ·
+  <a href="https://iliv007.github.io/Void-ads/docs.html">Documentation</a> ·
+  <a href="https://iliv007.github.io/Void-ads/privacy.html">Privacy</a> ·
+  <a href="https://iliv007.github.io/Void-ads/terms.html">Terms</a> ·
+  <a href="https://github.com/ILIV007/Void-ads/releases/latest">Download</a>
+</p>
 
 Void Ads combines the two extensions its author actually ran — Ghostery's blocking
 architecture and AdsPower Assistant's session control plane — then removes everything
 the WebExtension surface cannot honestly do.
 
 - **Chrome 116+** (MV3 service worker) and **Firefox 128+** (MV3 event page)
-- **~86 KB** installed on both browsers · 61 KB of JS · 22 files
+- **~154 KB** installed on both browsers · 81 KB of JS · 31 files
 - No account, no server, no telemetry, no remote code
 
+## The two icon states
+
+The toolbar icon is the mark, and the mark carries the state — no badge letters:
+
+| Icon | State | Meaning |
+|---|---|---|
+| <img src="src/icons/icon128.png" width="42" alt="on"> | **On** | The ring with the shield: this page is protected |
+| <img src="src/icons/icon128-off.png" width="42" alt="off"> | **Off** | The same ring with the shield removed: protection is paused, allowed here, or switched off |
+
+The header mark inside the popup and the settings page follows the same rule, so the
+page and the toolbar never disagree.
+
+## Screenshots
+
+| Popup, dark (default) | Popup, light |
+|---|---|
+| <img src="docs/shots/popup-dark.png" width="300" alt="Popup, dark theme"> | <img src="docs/shots/popup-light.png" width="300" alt="Popup, light theme"> |
+
+<img src="docs/shots/options-dark.png" width="640" alt="Settings page">
+
 ## Install
+
+**Site with the full guide and direct download links:** https://iliv007.github.io/Void-ads/
 
 ```bash
 npm install                      # dev dependency: the build-time parser
@@ -23,6 +57,31 @@ npm run build                    # compile filters, then emit dist/chrome + dist
 If you load the unpacked directory, Chrome writes `_metadata/` into it. Rerun
 `npm run build` before packaging so it is not included.
 
+## The popup
+
+Five zones, weight descending, so the number you came for is the first thing you read:
+
+1. **The count.** One number in a ring: how many requests were stopped before this page
+   finished loading.
+2. **Pause on this site.** 15 minutes, one hour, or until the browser restarts. While a
+   pause is active the same card counts down and offers Resume.
+3. **Stopped here.** The five busiest hostnames on this page and how many requests each
+   one lost.
+4. **Identity.** The active session, with a one-tap switcher and an inline create form.
+5. **Protection on this site.** A small switch at the bottom: on = block here, off =
+   this site joins the allowlist.
+
+Plus two header buttons (theme, settings) and one action worth a button: *Block an
+element…*, which puts the page in picker mode — hover highlights, click hides, Esc
+cancels — and stores the selector per host.
+
+### Theme
+
+Dark ships as the default. The header button cycles **dark → light → system** and the
+settings page carries the same three-way control; both write one key, so they can never
+disagree. No theme attribute, no flash of the wrong palette: the dark tokens sit on
+`:root` and light is the override.
+
 ## What it does
 
 ### Blocking (Ghostery's architecture)
@@ -31,15 +90,17 @@ If you load the unpacked directory, Chrome writes `_metadata/` into it. Rerun
 |---|---|
 | Network | `declarativeNetRequest` static ruleset — 112 rules compiled from adblock syntax |
 | Cosmetic | 66 generic + 3 per-domain CSS selectors injected at `document_start` |
-| Allowlist | Dynamic `allow` rule at priority 10 per site |
-| Element picker | Right-click → "hide this element on this site", persisted per host |
+| Allowlist | Two dynamic `allow` rules per site: its own requests, and requests it starts |
+| Temporary pause | The same allow rules, with a timestamp; pruned without an alarm |
+| Element picker | Hover, click, done — right-click also works, and Esc cancels |
 | Consent banners | Curated "reject all" selectors, clicked once per host, stored locally |
 | Adblock walls | One curated `world: "MAIN"` scriptlet, only for overlays with explicit adblock text |
 | Per-tab count | Reads Chrome's own `getMatchedRules()` log; hidden where unsupported |
 | Filter updates | Fetch a compiled delta, verify its sha256, apply as dynamic rules |
 
 The filter engine runs **at build time**, never in the browser. Everything ships
-pre-compiled, which is why the extension is 86 KB while Ghostery ships ~12 MB of JS.
+pre-compiled, which is why the extension is a few dozen kilobytes while Ghostery ships
+~12 MB of JS.
 
 ### Identity isolation (AdsPower's control plane)
 
@@ -49,8 +110,7 @@ pre-compiled, which is why the extension is 86 KB while Ghostery ships ~12 MB of
 | Chrome | Cookie-jar swap — capture, clear, restore per identity |
 
 Plus per-identity clipboard slots (Ctrl+Shift+4 copy, Ctrl+Shift+5 paste,
-Ctrl+Shift+3 cycle identity), a toolbar badge for the active identity, and a
-settings page with JSON export/import.
+Ctrl+Shift+3 cycle identity) and a settings page with JSON export/import.
 
 ## Filters
 
@@ -131,28 +191,35 @@ scripts/
   lib/filter-compiler.mjs   pure AST -> DNR / cosmetics conversion
   build.mjs            emit dist/chrome and dist/firefox
   build-updates.mjs    compile the refreshable delta artifact
+  make-icons.mjs       render every icon and logo from the design geometry
+  shoot-pages.mjs      screenshot the real popup and settings pages in both themes
   verify.mjs           assert the built artifacts are correct
 src/
   shared/api.js        cross-browser chrome.*/browser.* wrapper
   shared/messages.js   typed message protocol
-  shared/theme.css     design tokens
+  shared/theme.css     design tokens, dark by default
   shared/updates.js    endpoint, sha256 pin, rule cap
   background/sw.js     Chrome MV3 entry (importScripts)
   background/main.js   router + boot on a single ready promise
   background/identities.js  cookie-jar / container switching
-  background/blocker.js     ruleset + allowlist management
+  background/blocker.js     ruleset, allowlist, pause window, icon state
   background/bridge.js      clipboard commands + context menus
-  background/tracker.js     per-tab blocked count
+  background/tracker.js     per-tab blocked count, grouped by hostname
   background/updater.js     fetch, verify, validate and apply the delta
-  content/cosmetic.js       compiled selectors + element picker
+  content/cosmetic.js       compiled selectors, picker mode, persisted hides
   content/autoconsent.js    curated cookie-banner rejection
   content/scriptlets.js     MAIN-world adblock-wall removal
   content/generated-cosmetics.js  compiled selector map (generated)
-  popup/               toolbar panel
-  options/             identity manager, allowlist, export/import
+  icons/                icon{16,32,48,128,256,512}[-off].png + logo.svg (generated)
+  popup/                three-weight panel: count, pause, identity
+  options/              identity manager, allowlist, updates, export/import, theme
 test/
-  smoke.mjs            43 assertions, mocked API, no browser
-  chrome-e2e.mjs       30 checks against real Chrome via CDP
+  smoke.mjs            51 assertions, mocked API, no browser
+  chrome-e2e.mjs       45 checks against real Chrome via CDP
+docs/
+  feature-parity.md    capability matrix against AdsPower Assistant and Ghostery
+  rea-findings.md      what reverse engineering the shipped artifacts actually showed
+  shots/               the screenshots referenced above
 ```
 
 `@adguard/agtree` (MIT) is a **dev dependency only**. The parser never enters
@@ -161,21 +228,25 @@ test/
 ## Tests
 
 ```bash
-npm test                # 43 assertions, no browser
-npm run test:e2e        # 30 checks, real Chrome 158 via CDP
+npm test                # 51 assertions, no browser
+npm run test:e2e        # 45 checks, real Chrome 158 via CDP
 npm run verify          # artifact checks: schema, parity, permissions, size
 ```
 
 `scripts/verify.mjs` deliberately checks the **built output**, not the source tree:
-rule schema and id contiguity, manifest permission set, `dist/` byte-parity with the
-compiled rules and cosmetics, build-info checksums, that Firefox carries no service
-worker, and that no parser import leaked into the bundle.
+rule schema and id contiguity, manifest permission set, both icon states present,
+`dist/` byte-parity with the compiled rules and cosmetics, build-info checksums, that
+Firefox carries no service worker, and that no parser import leaked into the bundle.
 
 The e2e suite installs the extension with `Extensions.loadUnpacked` over CDP,
 because `--load-extension` no longer loads unpacked extensions in Chrome 158. It
 verifies load, boot, ruleset activation, real network blocking, cosmetic injection,
 the element picker, consent rejection, MAIN-world wall removal, the tracker-count
-API, identity switching with cookie clear/restore, and popup rendering.
+API, identity switching with cookie clear/restore, the popup's five zones and its
+theme cycle, the pause control, and that the toolbar icon carries no badge text.
+
+`scripts/shoot-pages.mjs` is how the screenshots above were made: a throwaway Chrome,
+the built extension loaded over CDP, and each page captured in both themes.
 
 ## What it deliberately does NOT do
 
@@ -189,8 +260,8 @@ API, identity switching with cookie clear/restore, and popup rendering.
 
 ## License
 
-MIT. The build-time parser `@adguard/agtree` is MIT. No code from AdsPower,
-SandVPN or any closed-source extension is included.
+MIT. Installing or using the extension means you accept the [terms](https://iliv007.github.io/Void-ads/terms.html); what is stored on your device is listed in the [privacy policy](https://iliv007.github.io/Void-ads/privacy.html). The build-time parser `@adguard/agtree` is MIT. No code from AdsPower or any
+closed-source extension is included.
 
 ## Credits
 

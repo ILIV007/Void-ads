@@ -37,7 +37,22 @@ const base = {
       world: 'MAIN'
     }
   ],
-  action: { default_popup: 'popup/popup.html', default_title: 'Void Ads' },
+  icons: {
+    16: 'icons/icon16.png',
+    32: 'icons/icon32.png',
+    48: 'icons/icon48.png',
+    128: 'icons/icon128.png'
+  },
+  action: {
+    default_popup: 'popup/popup.html',
+    default_title: 'Void Ads',
+    default_icon: {
+      16: 'icons/icon16.png',
+      32: 'icons/icon32.png',
+      48: 'icons/icon48.png',
+      128: 'icons/icon128.png'
+    }
+  },
   options_ui: { page: 'options/options.html', open_in_tab: true },
   declarative_net_request: {
     rule_resources: [{ id: 'void-ads', enabled: true, path: 'rules/void-ads.json' }]
@@ -100,7 +115,14 @@ for (const [name, manifest] of Object.entries({ chrome, firefox })) {
   fs.mkdirSync(out, { recursive: true });
   /* background/sw.js is the Chrome MV3 entry point; Firefox loads the same
      modules through manifest.background.scripts. */
-  copyTree(src, out, name === 'chrome' ? [] : ['sw.js']);
+  /* icon256 and icon512 are store and README art, not extension payload. */
+  const skip = [
+    'icon256.png', 'icon512.png', 'icon256-off.png', 'icon512-off.png',
+    /* the header marks are inline SVG, so the standalone logo files are repo art */
+    'logo.svg', 'logo-off.svg'
+  ];
+  if (name !== 'chrome') skip.push('sw.js');
+  copyTree(src, out, skip);
   fs.mkdirSync(path.join(out, 'rules'), { recursive: true });
   fs.copyFileSync(path.join(root, 'rules', 'void-ads.json'), path.join(out, 'rules', 'void-ads.json'));
   fs.writeFileSync(path.join(out, 'manifest.json'), JSON.stringify(manifest, null, 2));

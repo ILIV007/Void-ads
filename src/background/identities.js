@@ -59,12 +59,10 @@
     return created.cookieStoreId;
   }
 
+  /* The toolbar icon carries no text: the active identity is read in the popup,
+     and the icon itself is reserved for the on/off state of protection. */
   async function badge() {
-    const st = await getState();
-    const active = st.identities.find((i) => i.id === st.activeIdentityId);
-    const text = active ? active.name.trim().slice(0, 2).toUpperCase() : '';
-    await api.action.setBadgeText({ text });
-    if (active) await api.action.setBadgeBackgroundColor({ color: active.colorHex || '#2F2926' });
+    try { await api.action.setBadgeText({ text: '' }); } catch (_) { /* no action api */ }
   }
 
   async function createIdentity(name, colorKey) {

@@ -15,7 +15,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const extDir = path.join(root, 'dist', 'chrome');
 const outDir = path.resolve(process.argv[2] || path.join(root, '.shots'));
 const PORT = 9455;
-const BS = String.fromCharCode(92);
+const BS = process.platform === 'win32' ? String.fromCharCode(92) : '/';
 
 if (!fs.existsSync(path.join(extDir, 'manifest.json'))) {
   console.error('build first: npm run build');

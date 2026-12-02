@@ -11,7 +11,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
-const BS = String.fromCharCode(92);
+const BS = process.platform === 'win32' ? String.fromCharCode(92) : '/';
 const CHROME = process.env.CHROME_PATH || (process.platform === 'win32'
   ? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
   : '/usr/bin/google-chrome');

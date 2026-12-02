@@ -124,10 +124,12 @@ let chrome;
 try {
   await new Promise((resolve) => server.listen(PAGE_PORT, '127.0.0.1', resolve));
 
-  /* Headless by default so CI runners without a display work; `--headed` shows it. */
+  /* Headless by default so CI runners without a display work; `--headed` shows it.
+     Container runners also need --no-sandbox and a bigger /dev/shm. */
   const headless = process.argv.includes('--headed') ? [] : ['--headless=new'];
+  const container = process.env.CI ? ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'] : [];
   chrome = spawn(CHROME, [
-    ...headless,
+    ...headless, ...container,
     `--user-data-dir=${profile}`,
     `--remote-debugging-port=${PORT}`,
     '--enable-unsafe-extension-debugging',

@@ -124,7 +124,10 @@ let chrome;
 try {
   await new Promise((resolve) => server.listen(PAGE_PORT, '127.0.0.1', resolve));
 
+  /* Headless by default so CI runners without a display work; `--headed` shows it. */
+  const headless = process.argv.includes('--headed') ? [] : ['--headless=new'];
   chrome = spawn(CHROME, [
+    ...headless,
     `--user-data-dir=${profile}`,
     `--remote-debugging-port=${PORT}`,
     '--enable-unsafe-extension-debugging',

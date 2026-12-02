@@ -1,6 +1,6 @@
 {
   "name": "void-ads",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Ad blocking with verifiable filter updates, consent rejection and identity isolation",
   "type": "module",
   "scripts": {
@@ -17,7 +17,9 @@
     "icons": "node scripts/make-icons.mjs",
     "shots": "node scripts/shoot-pages.mjs",
     "release": "npm run build && npm run package",
-    "sync:site": "node scripts/sync-site.mjs"
+    "sync:site": "node scripts/sync-site.mjs",
+    "test:field": "node test/field.mjs --wide --report",
+    "test:firefox": "node test/firefox.mjs"
   },
   "license": "MIT",
   "devDependencies": {

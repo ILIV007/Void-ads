@@ -5,6 +5,7 @@
    which only resolves if every release ships an asset with exactly that name.
 
    Usage: node scripts/package.mjs [outDir] */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -106,6 +107,7 @@ function zip(dir, outPath) {
 }
 
 fs.mkdirSync(outDir, { recursive: true });
+const checksums = [];
 const distRoot = path.join(root, 'dist');
 const targets = fs.existsSync(distRoot)
   ? fs.readdirSync(distRoot).filter((d) => fs.existsSync(path.join(distRoot, d, 'manifest.json'))).sort()
@@ -117,6 +119,23 @@ if (!targets.length) {
 for (const target of targets) {
   const dir = path.join(distRoot, target);
   const name = `void-ads-${target}.zip`;
-  const { files, bytes } = zip(dir, path.join(outDir, name));
-  console.log(`${name}  v${version}  ${files} files  ${(bytes / 1024).toFixed(1)} KB`);
+  const zipPath = path.join(outDir, name);
+  const { files, bytes } = zip(dir, zipPath);
+  const digest = crypto.createHash('sha256').update(fs.readFileSync(zipPath)).digest('hex');
+  checksums.push(`${digest}  ${name}`);
+  console.log(`${name}  v${version}  ${files} files  ${(bytes / 1024).toFixed(1)} KB  ${digest.slice(0, 12)}`);
 }
+
+/* Provenance and checksums travel with the zips: anyone can verify a download
+   without trusting the release page. */
+fs.writeFileSync(path.join(outDir, 'SHA256SUMS.txt'), checksums.join('\n') + '\n');
+const builtAt = new Date().toISOString();
+fs.writeFileSync(path.join(outDir, 'build-info.txt'), [
+  `void ads ${version}`,
+  `built ${builtAt}`,
+  `node ${process.version}`,
+  `targets ${targets.join(', ')}`,
+  `static rules ${JSON.parse(fs.readFileSync(path.join(root, 'rules', 'void-ads.json'), 'utf8')).length}`,
+  ''
+].join('\n'));
+console.log('SHA256SUMS.txt, build-info.txt');

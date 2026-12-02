@@ -9,6 +9,7 @@
   const STYLE_ID = 'void-ads-cosmetic';
   const HIDDEN_ID = 'void-ads-hidden';
   const COMPILED = globalThis.VoidCosmetics || { generic: [], map: {} };
+  let cosmeticOn = true;
 
   function ensureStyle(id) {
     let node = document.getElementById(id);
@@ -37,6 +38,26 @@
     const selectors = selectorsForHost(location.hostname);
     if (!selectors.length) return;
     ensureStyle(STYLE_ID).textContent = selectors.map((s) => `${s}{display:none!important}`).join('\n');
+  }
+
+  /* The stylesheet lives in the page's DOM: a page that replaces <head>, calls
+     document.open() or hydrates over the document drops it without notice. Re-add it. */
+  let watching = false;
+  function watchDocument() {
+    if (watching || typeof MutationObserver !== 'function') return;
+    watching = true;
+    let queued = false;
+    const repair = () => {
+      if (queued || !cosmeticOn) return;
+      queued = true;
+      setTimeout(() => {
+        queued = false;
+        if (cosmeticOn && !document.getElementById(STYLE_ID)) paint();
+      }, 150);
+    };
+    new MutationObserver(repair).observe(document, { childList: true });
+    new MutationObserver(repair).observe(document.documentElement, { childList: true });
+    window.addEventListener('pageshow', repair);
   }
 
   function clear() {
@@ -167,7 +188,8 @@
   async function init() {
     try {
       const { settings } = await getState();
-      if (settings.cosmetic) paint(); else clear();
+      cosmeticOn = !!settings.cosmetic;
+      if (cosmeticOn) paint(); else clear();
       const stored = await api.storage.local.get(['hidden']);
       paintHidden((stored.hidden || {})[location.hostname] || []);
     } catch (_) { /* extension context gone after reload */ }
@@ -192,7 +214,8 @@
     if (area !== 'local') return;
     if (changes.settings) {
       const next = changes.settings.newValue || {};
-      if (next.cosmetic) paint(); else clear();
+      cosmeticOn = !!next.cosmetic;
+      if (cosmeticOn) paint(); else clear();
     }
     if (changes.hidden) {
       const next = changes.hidden.newValue || {};
@@ -200,9 +223,9 @@
     }
   });
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init, { once: true });
-  } else {
-    init();
-  }
+  /* Paint as soon as the script runs (document_start). Waiting for DOMContentLoaded means
+     losing the injection entirely on pages that replace the document before it fires. */
+  init();
+  watchDocument();
+  document.addEventListener('DOMContentLoaded', () => { if (cosmeticOn) paint(); }, { once: true });
 })();

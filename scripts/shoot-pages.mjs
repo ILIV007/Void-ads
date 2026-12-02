@@ -8,7 +8,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const CHROME = process.env.CHROME_PATH || (process.platform === 'win32'
+  ? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+  : '/usr/bin/google-chrome');
 const root = path.resolve(import.meta.dirname, '..');
 const extDir = path.join(root, 'dist', 'chrome');
 const outDir = path.resolve(process.argv[2] || path.join(root, '.shots'));

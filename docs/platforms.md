@@ -104,10 +104,15 @@ size budget, and that each target declares the background form its engine suppor
 
 | Claim | Evidence |
 |---|---|
-| Loads and blocks in Chrome 158 | `npm run test:e2e` — 45 checks over CDP |
-| Loads and blocks in Edge/Brave/Opera/Vivaldi | same payload as Chrome; not launched individually — **not verified** |
-| Loads in Firefox 128+ | `web-ext lint` clean; no Firefox runtime automation in this repo — **not verified at runtime** |
-| Universal loads in both engines | Chrome: verified. Firefox: linter only |
+| Loads, blocks and hides in Chrome 158 | `npm run test:e2e` — 45 checks over CDP, plus 30 real sites in `docs/field-report.md` |
+| Cosmetic injection on heavy/rewriting pages | fixed in 0.7.1 after 5 sites failed the field run; re-run is green |
+| Survives SPA navigation, iframes, `chrome://` pages | `node test/field.mjs` conditions block |
+| Blocking survives a killed service worker | `node test/field.mjs` conditions block |
+| Pause lets requests through, resume blocks again | `node test/field.mjs` + e2e |
+| Loads and blocks in Edge/Brave/Opera/Vivaldi | identical payload to Chrome, different `minimum_chrome_version`; not launched individually — **not verified** |
+| Firefox accepts and enables the build | `npm run test:firefox` — temporary install over WebDriver BiDi, add-on reports enabled |
+| Firefox blocking and cosmetic injection at runtime | **not verified**: BiDi `browsingContext.navigate` + `script.evaluate` did not yield a stable document in headless runs here. `web-ext lint` is clean (0 errors, 0 warnings) |
+| Universal loads in both engines | Chrome: verified end to end. Firefox: linter + temporary install only |
 | Firefox containers | code path exists and is unit-tested against a mock; **not verified against a live Firefox** |
 | Firefox for Android | guarded for missing APIs; **not verified on a device** |
 | Safari conversion | documented; **not built here** (needs macOS/Xcode) |

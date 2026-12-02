@@ -22,6 +22,7 @@ sessions side by side — without an account, a server, or a fingerprint farm.
   reads declarative rules. No parser, no `eval`, no remote code.
 - **~141 KB installed**, 84 KB of JS, 31 files.
 - **No telemetry, no analytics, no account.**
+- **Tested against the real web**, not only fixtures: 30 sites across categories, regions and scripts.
 
 ## Install
 
@@ -45,7 +46,9 @@ npm run build      # compile filters, then emit all eight dist targets
 npm run verify     # assert the built artifacts
 npm test           # 51 assertions, no browser
 npm run test:e2e   # 45 checks, real Chrome over CDP
-npm run release    # build + all release zips
+npm run test:field # 30 real sites + edge conditions, writes docs/field-report.md
+npm run test:firefox # Firefox accepts and enables the build
+npm run release    # build + zips + SHA256SUMS.txt
 ```
 
 ## Screenshots
@@ -63,6 +66,8 @@ npm run release    # build + all release zips
 | [`docs/architecture.md`](docs/architecture.md) | module map, build pipeline, filter compiler, permission budget |
 | [`docs/platforms.md`](docs/platforms.md) | every browser and OS, install method, verification status |
 | [`docs/capabilities.md`](docs/capabilities.md) | what the extension does and does not do, and why |
+| [`docs/agents.md`](docs/agents.md) | driving the extension from an agent: loading, message API, rule-id ranges, test surfaces |
+| [`docs/ecosystem.md`](docs/ecosystem.md) | how comparable projects package and release, and what this repo adopted |
 | [iliv007.github.io/Void-ads/docs.html](https://iliv007.github.io/Void-ads/docs.html) | the same, rendered |
 | [`docs/privacy.html`](docs/privacy.html) | what is stored locally, and what never leaves the device |
 

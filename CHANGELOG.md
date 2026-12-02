@@ -3,6 +3,23 @@
 All notable changes are recorded here. Versions follow the release zips published under
 [Releases](https://github.com/ILIV007/Void-ads/releases).
 
+## 0.7.1 — cosmetic injection survives document rewrites
+
+- **Fix:** the cosmetic stylesheet was injected only after `DOMContentLoaded`. On pages that replace
+  their document before that (WIRED, AliExpress, Hürriyet, SCMP, Cloudflare interstitials) the
+  listener died with the old document and no stylesheet was ever applied — blocking worked, hiding
+  silently did not. Injection now happens immediately at `document_start`, is repeated on
+  `DOMContentLoaded`, and a MutationObserver re-adds it if the page wipes it.
+- **New:** `test/field.mjs` — 30 real sites across categories, regions and scripts plus edge
+  conditions (SPA navigation, iframes, `chrome://`, a killed service worker, pause), with
+  `--json` and `--report` output.
+- **New:** `test/firefox.mjs` — Firefox accepts the built add-on as a temporary extension over
+  WebDriver BiDi. Page-level Firefox assertions remain open; see `docs/platforms.md`.
+- **New:** checksums and provenance in every release (`SHA256SUMS.txt`, `build-info.txt`), a CI
+  workflow, and `docs/agents.md` + `AGENTS.md` for machine-driven use.
+- **Docs:** `docs/ecosystem.md` records how comparable projects package and release, and which of
+  those practices this repo now follows.
+
 ## 0.7.0 — universal release
 
 **Release engineering**

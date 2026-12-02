@@ -1,6 +1,6 @@
 /* Minimal anti-adblock wall handler — MAIN world.
-   Ghostery ships a full scriptlet library. This is a curated, conservative
-   subset: it removes ONLY elements matching known wall selectors AND carrying
+   A curated, conservative subset: it removes ONLY elements matching known wall
+   selectors AND carrying
    explicit adblock language. A plain ad banner is never touched by this file.
 
    MAIN world is required because several walls delete the ad containers from

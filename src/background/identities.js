@@ -1,7 +1,7 @@
 /* Identity layer.
    Firefox: real containers (contextualIdentities) — non-destructive, a tab per identity.
-   Chrome: cookie-jar swap — the only isolation the extension surface allows.
-   Borrowed from AdsPower Assistant: cookie read/write for profile switching. */
+   Chromium and Firefox for Android: cookie-jar swap — capture, clear, restore.
+   The jar is the only isolation the extension surface allows there. */
 (function () {
   const { api, hasContainers, getState, setState, uid } = globalThis.VoidApi;
   const FIELDS = ['name', 'value', 'domain', 'path', 'secure', 'httpOnly', 'sameSite', 'expirationDate', 'hostOnly', 'storeId', 'partitionKey'];

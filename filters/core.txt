@@ -1,6 +1,6 @@
 # Void Ads core filter list
 # Format: standard adblock syntax. Compiled at build time by scripts/build-filters.mjs.
-# MPL-2.0 parser: @ghostery/adblocker. No runtime parser ships in the extension.
+# The parser (@adguard/agtree, MIT) is a build dependency. No runtime parser ships.
 
 ! ---------- ad networks ----------
 ||doubleclick.net^

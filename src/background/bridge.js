@@ -1,7 +1,6 @@
-/* Clipboard bridge.
-   Borrowed pattern from AdsPower Assistant (REA: commands -> executeScript -> clipboard),
-   including its Ctrl+Shift+4 / Ctrl+Shift+5 defaults. One scratch slot per identity, so a
-   copy in identity A never lands in identity B by accident. */
+/* Clipboard bridge: keyboard command -> scripting.executeScript -> clipboard.
+   One scratch slot per identity, so a copy in identity A never lands in identity B
+   by accident. Commands and context menus are optional APIs; main.js guards both. */
 (function () {
   const { api, getState, setState } = globalThis.VoidApi;
 

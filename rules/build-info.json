@@ -1,12 +1,12 @@
 {
   "generator": "void-ads-build-filters/2",
   "parser": "@adguard/agtree (MIT)",
-  "generatedAt": "2026-12-01T08:17:42.983Z",
+  "generatedAt": "2026-12-02T07:37:52.715Z",
   "sources": [
     {
       "id": "core",
-      "bytes": 3928,
-      "sha256": "4a253048ee17de8de8c09de546ded632d74677617d691144cc4267b1bb5af77f"
+      "bytes": 4128,
+      "sha256": "5e3a3109e6cf891ee12a6ba8ff47eb34a012b67e9c5b93affd47cf4cd6b554ec"
     }
   ],
   "counts": {

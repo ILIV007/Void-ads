@@ -1,11 +1,9 @@
 /* Cosmetic layer + element picker.
-   v0.2: selectors are compiled at BUILD TIME by scripts/build-filters.mjs
-   (the @ghostery/adblocker engine runs in the build, not in the extension).
-   This file applies the compiled selectors and the user's own per-host picks.
+   Selectors are compiled at BUILD TIME by scripts/build-filters.mjs; this file
+   applies the compiled selectors and the user's own per-host picks.
 
-   Ghostery splits cosmetic work in two: ISOLATED-world CSS (element hiding)
-   and MAIN-world patching for anti-adblock circumvention. Void Ads ships only
-   the CSS half — the MAIN-world half breaks sites and needs a curated list. */
+   Hiding is CSS only. MAIN-world patching of page globals is deliberately absent:
+   it is what breaks sites, and it needs a curated, per-site list to be safe. */
 (function () {
   const { api, getState } = globalThis.VoidApi;
   const STYLE_ID = 'void-ads-cosmetic';
@@ -94,8 +92,8 @@
   }
 
   /* ---------- interactive picker ----------
-     Ghostery calls this "block similar elements". Right-click only captures the
-     element that happens to be under the cursor; this mode lets the user aim.
+     Right-click only captures the element that happens to be under the cursor;
+     this mode lets the user aim.
      It runs entirely in the page: hover highlights, click saves, Esc cancels. */
   let picking = false;
   let hovered = null;

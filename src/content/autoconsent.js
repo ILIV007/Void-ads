@@ -1,8 +1,7 @@
 /* Cookie-banner autoconsent — ISOLATED world.
-   Ghostery's autoconsent is a full CMP state machine. This is the deliberately
-   small version: a curated selector list plus a text fallback for "reject all"
-   buttons. It clicks at most once per host, remembers the host, and never
-   accepts anything. No network, no remote CMP list. */
+   The deliberately small version: a curated selector list plus a text fallback for
+   "reject all" buttons. It clicks at most once per host, remembers the host, and
+   never accepts anything. No network, no remote CMP list. */
 (function () {
   const { api, getState } = globalThis.VoidApi;
 

@@ -1,6 +1,6 @@
 {
   "name": "void-ads",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Ad blocking with verifiable filter updates, consent rejection and identity isolation",
   "type": "module",
   "scripts": {

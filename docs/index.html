@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Void Ads — ad blocking, consent rejection, identity isolation</title>
-<meta name="description" content="A lightweight browser extension that combines Ghostery's blocking architecture with AdsPower's session control plane. Chrome and Firefox. No account, no server, no telemetry.">
+<meta name="description" content="A lightweight browser extension that blocks ads and trackers, removes cookie-consent walls and keeps separate sessions apart. Chrome, Edge, Brave, Opera, Vivaldi, Firefox and Safari. No account, no server, no telemetry.">
 <meta property="og:title" content="Void Ads">
 <meta property="og:description" content="Ad blocking, consent rejection and identity isolation in one lightweight extension.">
 <meta property="og:image" content="brand/icon512.png">
@@ -37,12 +37,13 @@
     <img class="mark-lg" src="brand/icon512.png" width="128" height="128" alt="Void Ads">
     <h1>Ad blocking that runs on your machine.</h1>
     <p class="tagline">
-      Ghostery's blocking architecture plus AdsPower's session isolation, rebuilt as one small
-      extension. No account, no server, no telemetry, no remote code.
+      Blocking rules compiled offline, consent walls gone, and separate sessions that never
+      touch each other. One small extension. No account, no server, no telemetry, no remote code.
     </p>
     <div class="facts">
-      <span class="fact">Chrome 116+</span>
-      <span class="fact">Firefox 128+</span>
+      <span class="fact">Chrome · Edge · Brave · Opera · Vivaldi</span>
+      <span class="fact">Firefox 128+ · Android</span>
+      <span class="fact">Safari 16.4+ via converter</span>
       <span class="fact">Manifest V3</span>
       <span class="fact">MIT licensed</span>
       <span class="fact">Filters compiled at build time</span>
@@ -56,11 +57,17 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
         Download for Firefox
       </a>
+      <a class="btn btn-ghost" href="https://github.com/ILIV007/Void-ads/releases/latest/download/void-ads-universal.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+        Universal build
+      </a>
       <a class="btn btn-ghost" href="https://github.com/ILIV007/Void-ads/releases/latest">All releases</a>
     </div>
     <p class="caption">
-      Direct download of the newest release zip. Both browsers install it as an unpacked extension —
-      the <a href="docs.html#install">install guide</a> takes about a minute.
+      Every browser has its own zip — Edge, Brave, Opera, Vivaldi and Safari included. The universal
+      build loads in Chromium and Firefox from the same folder. Each is installed as an unpacked
+      extension; the <a href="docs.html#install">install guide</a> takes about a minute, and the
+      full matrix is in <a href="https://github.com/ILIV007/Void-ads/blob/main/docs/platforms.md">supported platforms</a>.
     </p>
 
     <div class="shots">
@@ -80,8 +87,8 @@
   <div class="wrap">
     <h2>What it actually does</h2>
     <p class="lede">
-      Two extensions, one job each. Ghostery's side blocks requests with rules compiled offline.
-      AdsPower's side keeps separate sessions from touching each other.
+      Two halves, one package. Blocking runs on rules compiled offline; identity isolation keeps
+      separate sessions from touching each other.
     </p>
     <div class="grid">
       <div class="card">
@@ -186,8 +193,8 @@
         <tbody>
           <tr>
             <td>Fingerprint spoofing</td>
-            <td>Reverse engineering AdsPower's shipped extension showed the spoofing lives in its custom
-                Chromium build, not in the extension. No WebExtension can do it reliably.</td>
+            <td>Spoofing anti-detect profiles happens in a custom Chromium build, not in an extension.
+                No WebExtension can do it reliably, so this one does not claim to.</td>
           </tr>
           <tr>
             <td>Per-tab proxy</td>
@@ -221,7 +228,12 @@
     <a href="terms.html">Terms</a>
     <a href="https://github.com/ILIV007/Void-ads">Source</a>
     <a href="https://github.com/ILIV007/Void-ads/releases/latest">Releases</a>
+    <a href="https://t.me/ILIVIR3">Telegram</a>
     <span class="spacer mono">Void Ads</span>
+  </div>
+  <div class="wrap sponsor">
+    <span>Updates, release notes and support:</span>
+    <a href="https://t.me/ILIVIR3"><strong>t.me/ILIVIR3</strong></a>
   </div>
 </footer>
 

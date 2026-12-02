@@ -94,21 +94,27 @@
     return true;
   });
 
-  api.commands.onCommand.addListener(async (command) => {
-    const st = await getState();
-    if (!st.settings.bridge) return;
-    if (command === 'copy-identity') await X.copyFromPage();
-    else if (command === 'paste-identity') await X.pasteIntoPage();
-    else if (command === 'cycle-identity') await I.nextIdentity();
-  });
+  /* Mobile Firefox ships neither the commands nor the contextMenus API; guard both
+     so the service worker still boots there instead of throwing on a missing object. */
+  if (api.commands && api.commands.onCommand) {
+    api.commands.onCommand.addListener(async (command) => {
+      const st = await getState();
+      if (!st.settings.bridge) return;
+      if (command === 'copy-identity') await X.copyFromPage();
+      else if (command === 'paste-identity') await X.pasteIntoPage();
+      else if (command === 'cycle-identity') await I.nextIdentity();
+    });
+  }
 
-  api.contextMenus.onClicked.addListener(async (info) => {
-    if (info.menuItemId === 'va-copy') await X.copyFromPage(info.tabId || null);
-    if (info.menuItemId === 'va-paste') await X.pasteIntoPage(info.tabId || null);
-    if (info.menuItemId === 'va-hide' && info.tabId) {
-      try { await api.tabs.sendMessage(info.tabId, { type: 'va:hide-element' }); } catch (_) { /* restricted page */ }
-    }
-  });
+  if (api.contextMenus && api.contextMenus.onClicked) {
+    api.contextMenus.onClicked.addListener(async (info) => {
+      if (info.menuItemId === 'va-copy') await X.copyFromPage(info.tabId || null);
+      if (info.menuItemId === 'va-paste') await X.pasteIntoPage(info.tabId || null);
+      if (info.menuItemId === 'va-hide' && info.tabId) {
+        try { await api.tabs.sendMessage(info.tabId, { type: 'va:hide-element' }); } catch (_) { /* restricted page */ }
+      }
+    });
+  }
 
   /* The toolbar icon follows the page: off for allowlisted sites, otherwise the
      global state. Repaint on activation and on navigation. */

@@ -125,14 +125,13 @@
   <section class="card">
     <div class="card-head"><h2>What this is not</h2></div>
     <p class="note">
-      AdsPower's fingerprint spoofing is not part of its extension: it lives in the AdsPower Chromium
-      build. Void Ads isolates <strong>sessions</strong> (cookie jars on Chrome, real containers on
-      Firefox) and never touches canvas, WebGL, timezone or fonts.
+      This is not an anti-detect browser. Void Ads isolates <strong>sessions</strong> — cookie jars on
+      Chromium and Android, real containers on desktop Firefox — and never touches canvas, WebGL,
+      timezone, fonts or any other fingerprint surface. No browser extension can do that reliably.
     </p>
     <p class="note">
-      Ghostery parses filter subscriptions inside the extension. Void Ads compiles them at build time
-      with <code>@adguard/agtree</code> (MIT), so no parser and no downloaded code ever runs here.
-      That is the whole reason this page fits in a few kilobytes.
+      Filters are compiled by the build machine, not by the extension. No parser, no filter engine and
+      no downloaded code ever runs here, which is why this page fits in a few kilobytes.
     </p>
   </section>
 </div>

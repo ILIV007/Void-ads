@@ -106,12 +106,16 @@ function zip(dir, outPath) {
 }
 
 fs.mkdirSync(outDir, { recursive: true });
-for (const target of ['chrome', 'firefox']) {
-  const dir = path.join(root, 'dist', target);
-  if (!fs.existsSync(path.join(dir, 'manifest.json'))) {
-    console.error(`missing ${path.relative(root, dir)}/manifest.json — run npm run build first`);
-    process.exit(1);
-  }
+const distRoot = path.join(root, 'dist');
+const targets = fs.existsSync(distRoot)
+  ? fs.readdirSync(distRoot).filter((d) => fs.existsSync(path.join(distRoot, d, 'manifest.json'))).sort()
+  : [];
+if (!targets.length) {
+  console.error('no dist targets — run npm run build first');
+  process.exit(1);
+}
+for (const target of targets) {
+  const dir = path.join(distRoot, target);
   const name = `void-ads-${target}.zip`;
   const { files, bytes } = zip(dir, path.join(outDir, name));
   console.log(`${name}  v${version}  ${files} files  ${(bytes / 1024).toFixed(1)} KB`);

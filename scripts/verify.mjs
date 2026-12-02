@@ -52,8 +52,14 @@ const expectedPermissions = [
   'storage', 'cookies', 'scripting', 'tabs',
   'declarativeNetRequest', 'declarativeNetRequestFeedback', 'contextMenus'
 ];
-for (const target of ['chrome', 'firefox']) {
-  const dir = path.join(root, 'dist', target);
+const distRoot = path.join(root, 'dist');
+const targets = fs.existsSync(distRoot)
+  ? fs.readdirSync(distRoot).filter((d) => fs.existsSync(path.join(distRoot, d, 'manifest.json'))).sort()
+  : [];
+ok('every release target was built', targets.length >= 8, targets.join(','));
+const CHROMIUM_FAMILY = ['chrome', 'edge', 'brave', 'opera', 'vivaldi', 'safari'];
+for (const target of targets) {
+  const dir = path.join(distRoot, target);
   const manifestPath = path.join(dir, 'manifest.json');
   if (!fs.existsSync(manifestPath)) { ok(`${target}: manifest exists`, false); continue; }
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
@@ -96,7 +102,9 @@ for (const target of ['chrome', 'firefox']) {
   const bundled = files.filter((f) => f.r.endsWith('.js') || f.r.endsWith('.html'))
     .map((f) => fs.readFileSync(f.p, 'utf8')).join('\n');
   ok(`${target}: no parser import in shipped code`,
-    !/(?:import|require)\s*\(?\s*['\"]@(?:adguard|ghostery)\//.test(bundled));
+    !/(?:import|require)\s*\(?\s*['\"]@adguard\//.test(bundled));
+  ok(`${target}: ships no build tooling or source maps`,
+    !files.some((f) => /\.map$|scripts\//.test(f.r)));
 
   /* Shipped rules must be the compiled artifact, not a stale copy. */
   const distRules = path.join(dir, 'rules', 'void-ads.json');
@@ -112,10 +120,25 @@ for (const target of ['chrome', 'firefox']) {
       !fs.existsSync(path.join(dir, 'background', 'sw.js')));
     ok('firefox: manifest uses background.scripts',
       !!manifest.background && Array.isArray(manifest.background.scripts));
-  }
-  if (target === 'chrome') {
-    ok('chrome: manifest uses a service worker',
+  } else if (target === 'universal') {
+    ok('universal: declares both background forms',
+      !!manifest.background?.service_worker && Array.isArray(manifest.background?.scripts));
+    ok('universal: carries the Firefox identity and data-consent declaration',
+      manifest.browser_specific_settings?.gecko?.id === 'void-ads@iliv007'
+      && !!manifest.browser_specific_settings?.gecko?.data_collection_permissions);
+    ok('universal: ships the service worker entry',
+      fs.existsSync(path.join(dir, 'background', 'sw.js')));
+  } else {
+    ok(`${target}: manifest uses a service worker`,
       !!(manifest.background && manifest.background.service_worker));
+    ok(`${target}: declares its minimum host version`,
+      typeof manifest.minimum_chrome_version === 'string');
+  }
+  if (target === 'firefox' || target === 'universal') {
+    ok(`${target}: declares a Firefox add-on id`, manifest.browser_specific_settings?.gecko?.id === 'void-ads@iliv007');
+  }
+  if (!CHROMIUM_FAMILY.includes(target) && target !== 'universal' && target !== 'firefox') {
+    ok(`${target}: unknown target in dist`, false);
   }
 }
 

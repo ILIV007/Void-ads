@@ -8,7 +8,6 @@ users actually download today rather than what a README claims.
 | uBlock Origin | `1.77.5b5` | `*.chromium.crx`, `*.chromium.zip`, `*.firefox.signed.xpi` | `main.yml` |
 | uBlock Origin Lite (MV3) | `2026.1127.1828` | `*.chromium.zip`, `*.edge.zip`, `*.firefox.signed.xpi`, `*.safari.zip` | `create_release.yml`, `create_beta.yml` |
 | AdGuard Browser Extension | `v5.6.2` | 8 assets: `chrome-mv2.zip`, `chrome-mv3.zip`, `edge-mv2/mv3.zip`, `firefox.zip`, `build.txt` | 9 workflows incl. `e2e.yml`, `publish-release.yml`, `verify-cws.yml` |
-| Ghostery | `v10.6.15` | 9 assets: per-browser zips **plus `ghostery-automation-*.zip`** and `.asc` signatures | `release-v3.yml`, `test.yml` |
 | DuckDuckGo Privacy Essentials | `2026.11.27` | date-versioned chromium zip + embedded build | 12 workflows incl. `codeql-analysis.yml` |
 | EasyList | no releases (rolling list) | — | `lint.yml`, `domain-checker.yml`, monitoring |
 

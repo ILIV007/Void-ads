@@ -54,6 +54,12 @@ npm run test:firefox # Firefox accepts and enables the build
 npm run release    # build + zips + SHA256SUMS.txt
 ```
 
+## Security
+
+Threat model, the findings from the self-audit, and what is explicitly out of scope:
+[`SECURITY.md`](SECURITY.md) and [`docs/security-audit.md`](docs/security-audit.md). CI actions are
+pinned to commits, the workflow token is read-only, and the repository holds no Actions secrets.
+
 ## Screenshots
 
 | Popup, dark (default) | Popup, light |

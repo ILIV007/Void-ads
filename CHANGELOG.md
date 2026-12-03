@@ -5,6 +5,12 @@ All notable changes are recorded here. Versions follow the release zips publishe
 
 ## 0.7.3 — 2026-12-03
 
+### Security
+
+- CI actions pinned to commit SHAs, workflow token reduced to `contents: read`, `persist-credentials: false`, and Dependabot added for actions and npm.
+- Secret scanning, push protection and Dependabot security updates enabled on the repository.
+- `SECURITY.md` (reporting path, in-scope, out-of-scope, accepted risks) and `docs/security-audit.md` (findings, killed hypotheses with evidence, residuals).
+
 ### Fixed
 
 - **The scriptlets switch did nothing.** The MAIN-world script is declared statically, so it ran

@@ -43,6 +43,22 @@ sessions side by side — without an account, a server, or a fingerprint farm.
 Firefox for Android works too, with a reduced feature set. Full matrix, including what is
 verified and what is not: [`docs/platforms.md`](docs/platforms.md).
 
+**Firefox note.** Release Firefox only keeps a *temporary* add-on until it closes. For a permanent
+install, sign the build yourself (free AMO account, `npx web-ext sign`, unlisted) or use Developer
+Edition with `xpinstall.signatures.required=false`. Both routes, with commands, are in the
+[install guide](https://iliv007.github.io/Void-ads/docs.html#install). `npm run firefox:dev` launches a
+throwaway Firefox profile with the add-on loaded and hot reload.
+
+### After you install
+
+1. Open the popup on a news site: the ring shows what was stopped, *Stopped here* names the hosts.
+2. **15 min / 1 hour / Session** pauses blocking for that site only, without touching your settings.
+3. **Switch identity** starts a separate cookie jar; signing in again in the new identity is the point.
+4. **Settings** holds the five protection switches, the identity table (with a drawn icon per profile),
+   the allowlist, filter updates, and export/import/clear.
+5. `Ctrl+Shift+4` copies the current selection into the active identity, `Ctrl+Shift+5` pastes it,
+   `Ctrl+Shift+3` cycles identity. Change them at `chrome://extensions/shortcuts`.
+
 ```bash
 npm install        # one dev dependency: the build-time filter parser
 npm run build      # compile filters, then emit all eight dist targets

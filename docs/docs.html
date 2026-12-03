@@ -65,7 +65,10 @@
         account, and no installer. You unzip it and point the browser at the folder.
       </p>
 
-      <h3>Chrome 116 or newer</h3>
+      <h3>Chrome, Edge, Brave, Opera, Vivaldi</h3>
+      <p class="meta" style="margin-top:0">
+        chrome://extensions · edge://extensions · brave://extensions · opera://extensions · vivaldi://extensions
+      </p>
       <ol>
         <li>Download <span class="mono">void-ads-chrome.zip</span> from the
           <a href="https://github.com/ILIV007/Void-ads/releases/latest">latest release</a> and unzip it
@@ -82,15 +85,64 @@
         the prompt to keep it.
       </p>
 
-      <h3>Firefox 128 or newer</h3>
+      <h3>Firefox 128 or newer — temporary, for testing</h3>
       <ol>
-        <li>Download <span class="mono">void-ads-firefox.zip</span> and unzip it.</li>
+        <li>Download <span class="mono">void-ads-firefox.zip</span> and unzip it somewhere permanent.</li>
         <li>Open <span class="mono">about:debugging#/runtime/this-firefox</span>.</li>
-        <li>Click <strong>Load Temporary Add-on…</strong> and pick
-          <span class="mono">manifest.json</span> inside the folder.</li>
-        <li>Run it again after every Firefox restart — temporary add-ons are not persistent, and Firefox
-          has no way to install an unsigned permanent extension outside the Developer Edition.</li>
+        <li>Click <strong>Load Temporary Add-on…</strong> and pick <span class="mono">manifest.json</span>
+          inside the folder.</li>
+        <li>It works immediately and <strong>disappears when Firefox closes</strong>. Temporary add-ons are
+          the only unsigned install Firefox Release allows, so this is the testing path, not the daily one.</li>
       </ol>
+
+      <h3>Firefox — permanent</h3>
+      <p>
+        Firefox Release refuses unsigned add-ons permanently. Two honest routes, both self-service:
+      </p>
+      <ol>
+        <li><strong>Sign it yourself (free).</strong> With an addons.mozilla.org account and its API keys:
+          <pre>npx web-ext sign --source-dir dist/firefox   --api-key=$AMO_KEY --api-secret=$AMO_SECRET --channel=unlisted</pre>
+          The signed <span class="mono">.xpi</span> appears in <span class="mono">web-ext-artifacts/</span>.
+          Install it from <span class="mono">about:addons</span> → gear icon →
+          <em>Install Add-on From File…</em>. Unlisted means it is signed but not searchable in the store;
+          updates stay manual.</li>
+        <li><strong>Developer Edition, Nightly or ESR.</strong> Set
+          <span class="mono">xpinstall.signatures.required</span> to <span class="mono">false</span> in
+          <span class="mono">about:config</span>, build an <span class="mono">.xpi</span> from the folder
+          (<span class="mono">npx web-ext build --source-dir dist/firefox</span>), then install it from
+          <span class="mono">about:addons</span> → gear → <em>Install Add-on From File…</em>. Release
+          Firefox ignores that pref, which is why route 1 exists.</li>
+      </ol>
+      <p>
+        Developing instead of installing? <span class="mono">npx web-ext run --source-dir dist/firefox</span>
+        opens a throwaway profile with the add-on loaded and reloads it when files change.
+      </p>
+
+      <h3>Firefox for Android 128 or newer</h3>
+      <ol>
+        <li>Download <span class="mono">void-ads-firefox.zip</span> on the phone and unzip it with the
+          Files app, or copy the folder over from a computer.</li>
+        <li>In Firefox: <strong>Settings → About Firefox</strong>, then tap the Firefox logo five times.
+          A <em>Debug menu</em> entry appears in Settings.</li>
+        <li><strong>Settings → Debug menu → Install extension from file</strong> and choose
+          <span class="mono">manifest.json</span>.</li>
+        <li>Reduced surface: identities fall back to cookie jars (Android has no containers), keyboard
+          shortcuts and context menus are absent, and the per-tab count is hidden.</li>
+      </ol>
+
+      <h3 id="first-run">First run, in order</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Step</th><th>What to check</th></tr></thead>
+          <tbody>
+            <tr><td>1. Open the popup on a news site</td><td>The ring shows a number; the shield in the icon means protection is on. <em>Stopped here</em> lists the hosts.</td></tr>
+            <tr><td>2. Press <em>15 min</em></td><td>The icon drops its shield for that site, the page reloads blocked content, and a <em>Resume</em> control appears.</td></tr>
+            <tr><td>3. Switch identity</td><td>The identity card shows <em>0 cookies saved</em> on a fresh profile; the site asks you to sign in again in the new identity.</td></tr>
+            <tr><td>4. Open Settings</td><td>Five switches, the identity table with an icon picker per row, the allowlist, filter updates and the data buttons.</td></tr>
+            <tr><td>5. Export a backup</td><td>Settings → Data → <em>Export JSON</em>. <em>Clear all data</em> next to it is the way back.</td></tr>
+          </tbody>
+        </table>
+      </div>
 
       <div class="note">
         <strong>Updating a manual install</strong> is manual too: unzip the new release over the old

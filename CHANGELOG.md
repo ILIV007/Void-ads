@@ -21,6 +21,13 @@ All notable changes are recorded here. Versions follow the release zips publishe
   malformed file produced a popup that broke on the next boot. Every key is type-checked now, unusable
   keys are skipped and named in the notice.
 
+### Docs
+
+- Install guide rewritten for every target: per-browser extension URLs, Firefox *temporary* vs *signed*
+  vs Developer Edition (with the `web-ext sign` command), Firefox for Android's debug menu, and a
+  five-step "first run" checklist so a new install can be verified in a minute.
+- `npm run firefox:dev` for a throwaway profile with hot reload.
+
 ### Added
 
 - `docs/parity-audit.md`: capability matrix against three public blockers, the debug findings, each

@@ -467,6 +467,60 @@ try {
       refresh.afterClear === 0 && refresh.cleared > 0, `cleared ${refresh.cleared}`);
     sw2.close();
   }
+
+  /* The privacy policy promises one control that erases everything, so it is asserted
+     here rather than trusted: seed data, press it twice, check nothing survived.
+     The page reloads itself after clearing, so the reads happen on a new connection. */
+  {
+    const resetUrl = `chrome-extension://${extId}/options/options.html`;
+    const resetTarget = await putJson(`/json/new?${resetUrl}`);
+    const armPage = await cdp(resetTarget.webSocketDebuggerUrl);
+    await armPage.send('Runtime.enable');
+    await sleep(1500);
+    const armed = JSON.parse((await armPage.send('Runtime.evaluate', {
+      expression: `(async () => {
+        await chrome.storage.local.set({ allowlist: ['seed.example.com'], hidden: { 'seed.example.com': ['.ad'] } });
+        const seeded = await chrome.storage.local.get(['allowlist', 'hidden']);
+        const button = document.getElementById('reset');
+        button.click();
+        const armedLabel = button.textContent;
+        button.click();
+        return JSON.stringify({ hasClear: !!button, armedLabel, seededAllow: (seeded.allowlist || []).length });
+      })()`,
+      awaitPromise: true, returnByValue: true
+    })).result.value || '{}');
+    armPage.close();
+    await sleep(3000);
+
+    const reopened = await waitFor(async () => {
+      const list = await getJson('/json/list');
+      return list.find((t) => (t.url || '') === resetUrl) || null;
+    }, 8000);
+    check('settings page comes back after clearing', !!reopened);
+    if (reopened) {
+      const readPage = await cdp(reopened.webSocketDebuggerUrl);
+      await readPage.send('Runtime.enable');
+      const wipe = JSON.parse((await readPage.send('Runtime.evaluate', {
+        expression: `(async () => {
+          const st = await chrome.storage.local.get(null);
+          const dyn = await chrome.declarativeNetRequest.getDynamicRules();
+          return JSON.stringify({
+            allowAfter: (st.allowlist || []).length,
+            hiddenAfter: st.hidden ? Object.keys(st.hidden).length : 0,
+            identitiesAfter: (st.identities || []).length,
+            dynAfter: dyn.length
+          });
+        })()`,
+        awaitPromise: true, returnByValue: true
+      })).result.value || '{}');
+      check('clear-all offers a two-step control', armed.hasClear === true && /again/i.test(armed.armedLabel || ''), armed.armedLabel || '');
+      check('clear-all wipes storage and dynamic rules',
+        armed.seededAllow === 1 && wipe.allowAfter === 0 && wipe.hiddenAfter === 0 && wipe.dynAfter === 0,
+        JSON.stringify({ ...armed, ...wipe }));
+      check('clear-all leaves a usable identity', wipe.identitiesAfter >= 1, String(wipe.identitiesAfter));
+      readPage.close();
+    }
+  }
   page.close();
 } catch (err) {
   console.log('ERROR ' + (err && err.message ? err.message : err));

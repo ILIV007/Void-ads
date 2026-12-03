@@ -46,6 +46,16 @@
       : 'Chrome · cookie-jar swapping';
   }
 
+
+  /* One pass for icons written as markup: <span class="glyph" data-glyph="frame">. */
+  function hydrateGlyphs(root) {
+    if (!globalThis.VoidGlyphs) return;
+    for (const node of (root || document).querySelectorAll('[data-glyph]')) {
+      const name = node.getAttribute('data-glyph');
+      if (name && globalThis.VoidGlyphs.has(name)) node.innerHTML = globalThis.VoidGlyphs.html(name);
+    }
+  }
+
   function renderIdentities() {
     const body = $('identity-rows');
     body.textContent = '';
@@ -78,7 +88,21 @@
         try { await send(M.RENAME, { id: identity.id, name }); await load(); }
         catch (error) { note(String(error.message || error)); input.value = identity.name; }
       });
-      nameCell.append(input);
+      const icon = document.createElement('select');
+      icon.className = 'icon-select';
+      icon.setAttribute('aria-label', `Icon for ${identity.name}`);
+      for (const name of (globalThis.VoidGlyphs ? globalThis.VoidGlyphs.names : ['person'])) {
+        const option = document.createElement('option');
+        option.value = name;
+        option.textContent = name.replace('-', ' ');
+        if ((identity.icon || 'person') === name) option.selected = true;
+        icon.append(option);
+      }
+      icon.addEventListener('change', async () => {
+        try { await send(M.SET_ICON, { id: identity.id, icon: icon.value }); await load(); }
+        catch (error) { note(String(error.message || error)); }
+      });
+      nameCell.append(icon, input);
 
       const modeCell = document.createElement('td');
       modeCell.textContent = state.mode === 'container'
@@ -324,6 +348,33 @@
       note('Backup saved. Staged updates are excluded.');
     });
 
+    /* Two clicks, because this is the one irreversible control here. */
+    let resetArmed = false;
+    $('reset').addEventListener('click', async () => {
+      if (!resetArmed) {
+        resetArmed = true;
+        $('reset').textContent = 'Click again to erase everything';
+        $('reset').classList.add('armed');
+        note('This deletes identities, cookie jars, the allowlist, hidden elements, pauses and the update endpoint. Export first if you want a copy.');
+        setTimeout(() => {
+          resetArmed = false;
+          $('reset').textContent = 'Clear all data';
+          $('reset').classList.remove('armed');
+        }, 6000);
+        return;
+      }
+      $('reset').disabled = true;
+      try {
+        const result = await api.runtime.sendMessage({ type: 'va:reset' });
+        if (!result || result.ok === false) throw new Error((result && result.error) || 'refused');
+        note('Everything cleared. Reloading…');
+        setTimeout(() => location.reload(), 600);
+      } catch (error) {
+        note(`Clear failed: ${error.message}`);
+        $('reset').disabled = false;
+      }
+    });
+
     $('import').addEventListener('click', () => $('import-file').click());
     $('import-file').addEventListener('change', async (event) => {
       const file = event.target.files && event.target.files[0];
@@ -343,4 +394,6 @@
       }
     });
   });
+  hydrateGlyphs();
+
 })();

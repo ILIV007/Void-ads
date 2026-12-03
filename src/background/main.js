@@ -33,7 +33,7 @@
       const st = await getState();
       return {
         identities: st.identities.map((i) => ({
-          id: i.id, name: i.name, color: i.color, colorHex: i.colorHex,
+          id: i.id, name: i.name, color: i.color, colorHex: i.colorHex, icon: i.icon || 'person',
           cookies: (i.jar || []).length, switches: (i.stats && i.stats.switches) || 0,
           containerId: i.containerId || null
         })),
@@ -47,6 +47,7 @@
     },
     [M.CREATE]: ({ name, color }) => I.createIdentity(name, color),
     [M.RENAME]: ({ id, name }) => I.renameIdentity(id, name),
+    [M.SET_ICON]: ({ id, icon }) => I.setIcon(id, icon),
     [M.DELETE]: ({ id }) => I.deleteIdentity(id),
     [M.SWITCH]: ({ id, url }) => I.switchTo(id, { url }),
     [M.SAVE_JAR]: () => I.saveActiveJar(),
@@ -81,7 +82,23 @@
     [M.UPDATE_STATUS]: () => U.status(),
     [M.UPDATE_CHECK]: ({ endpoint, pin }) => U.check({ endpoint, pin }),
     [M.UPDATE_APPLY]: () => U.applyStaged(),
-    [M.UPDATE_CLEAR]: () => U.clear()
+    [M.UPDATE_CLEAR]: () => U.clear(),
+    /* Full wipe. The settings page promises one control that removes everything, so it has
+       to remove the dynamic rules too — storage alone would leave allow/pause rules live. */
+    [M.RESET]: async () => {
+      try {
+        const dynamic = await api.declarativeNetRequest.getDynamicRules();
+        if (dynamic.length) {
+          await api.declarativeNetRequest.updateDynamicRules({ removeRuleIds: dynamic.map((r) => r.id) });
+        }
+      } catch (_) { /* older engine */ }
+      await api.storage.local.clear();
+      await I.createIdentity('Main', 'toolbar');
+      await B.syncRuleset();
+      await B.syncAllowlist();
+      await I.badge();
+      return { ok: true };
+    }
   };
 
   api.runtime.onMessage.addListener((message, sender, sendResponse) => {

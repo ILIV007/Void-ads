@@ -18,7 +18,21 @@
     flash.timer = setTimeout(() => { $('status').textContent = ''; }, 3600);
   };
 
+
+  /* One pass for icons written as markup: <span class="glyph" data-glyph="frame">. */
+  function hydrateGlyphs(root) {
+    if (!globalThis.VoidGlyphs) return;
+    for (const node of (root || document).querySelectorAll('[data-glyph]')) {
+      const name = node.getAttribute('data-glyph');
+      if (name && globalThis.VoidGlyphs.has(name)) node.innerHTML = globalThis.VoidGlyphs.html(name);
+    }
+  }
+
   const initial = (name) => (String(name || '?').trim()[0] || '?').toUpperCase();
+  /* Profiles are told apart by glyph, not by hue: the set is monochrome. */
+  const glyph = (identity) => (globalThis.VoidGlyphs
+    ? globalThis.VoidGlyphs.html((identity && identity.icon) || 'person')
+    : initial(identity && identity.name));
 
   /* Only real web pages can be filtered. A chrome:// page, the new tab page or
      this popup opened in a tab has no site, and showing its raw URL would be
@@ -201,7 +215,7 @@
       return;
     }
     $('id-name').textContent = active.name;
-    $('avatar').textContent = initial(active.name);
+    $('avatar').innerHTML = glyph(active);
     $('id-sub').textContent = state.mode === 'container'
       ? (active.containerId ? 'container' : 'container pending')
       : `${active.cookies || 0} cookies saved`;
@@ -219,7 +233,7 @@
 
       const avatar = document.createElement('span');
       avatar.className = 'avatar';
-      avatar.textContent = initial(identity.name);
+      avatar.innerHTML = glyph(identity);
       avatar.setAttribute('aria-hidden', 'true');
 
       const name = document.createElement('span');
@@ -416,4 +430,6 @@
     }, 20000);
     window.addEventListener('unload', () => clearInterval(ticker));
   });
+  hydrateGlyphs();
+
 })();

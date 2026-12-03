@@ -3,6 +3,38 @@
 All notable changes are recorded here. Versions follow the release zips published under
 [Releases](https://github.com/ILIV007/Void-ads/releases).
 
+## 0.7.2 — 2026-12-02
+
+### Added
+
+- **Clear all data** in Settings → Data, with a second confirming click. It wipes extension storage,
+  removes *every* dynamic rule (allowlist, pauses, fetched filter deltas), re-enables the static ruleset
+  and leaves one usable identity. The privacy policy has promised this control since 0.6; now it exists.
+- `va:reset` message, and four end-to-end checks that assert the wipe rather than trusting it.
+- `docs/policy-audit.md`: the pre-launch audit, its evidence, and the items that belong to a lawyer.
+- `platforms.html` on the site: every artifact, the universal build explained, OS and store status, and
+  an explicit verified / unverified table.
+
+### Changed
+
+- **Monochrome, everywhere.** The extension's tokens, the identity palette and the site are black,
+  white and neutral grey — no hue anywhere, light and dark both. Identities are told apart by a drawn
+  glyph and weight of ink, not by colour.
+- **A drawn icon set** (`src/icons/ui`, sources + built SVGs, linted by the draw-icons rules):
+  shield, person, briefcase, shopping-bag, globe, gamepad, flask and a picker frame. Profiles in the
+  popup now show their glyph instead of a letter, and Settings lets you pick one per identity.
+  The "Block an element" row uses the new picker frame instead of the old cursor arrow.
+- `src/shared/glyphs.js` is generated from the icon set at build time and inlined, so icons draw in
+  `currentColor` without a runtime fetch.
+- Site restyled: pure monochrome in light and dark, keyboard-visible focus rings, mobile nav that keeps
+  every link reachable, an evidence section linking the field report and release checksums, and a
+  platforms page.
+- Privacy policy: version tag moved to 0.7.1+, new "This website" section (no cookies, no analytics, no
+  third-party requests), deletion wording now names the real control.
+- Terms: backup bullet names both Export and Clear.
+- Claims corrected to measured values (143 KB installed, 85 KB JS, 49 e2e checks).
+- Mobile nav no longer hides every link behind the footer.
+
 ## 0.7.1 — cosmetic injection survives document rewrites
 
 - **Fix:** the cosmetic stylesheet was injected only after `DOMContentLoaded`. On pages that replace

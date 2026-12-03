@@ -63,6 +63,17 @@ async function waitFor(fn, ms = 25000, every = 250) {
 const getJson = async (p) => (await fetch(`http://127.0.0.1:${PORT}${p}`)).json();
 const putJson = async (p) => (await fetch(`http://127.0.0.1:${PORT}${p}`, { method: 'PUT' })).json();
 
+/* Both pages apply the theme they find in storage on load, so media emulation alone
+   is not enough (the explicit choice wins) and setting dataset after load races the
+   page. Write the preference itself, then reload. */
+async function forceTheme(tab, scheme) {
+  await tab.send('Runtime.evaluate', {
+    expression: `chrome.storage.local.get(['settings']).then((s) =>
+      chrome.storage.local.set({ settings: Object.assign({}, s.settings, { theme: '${scheme}' }) }))`,
+    awaitPromise: true
+  });
+}
+
 async function shoot(extId, page, file, scheme, width, height) {
   const target = await putJson(`/json/new?chrome-extension://${extId}/${page}`);
   const tab = await connect(target.webSocketDebuggerUrl);
@@ -74,13 +85,14 @@ async function shoot(extId, page, file, scheme, width, height) {
   await tab.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-color-scheme', value: scheme }]
   });
-  await sleep(1600);
-  /* The page stores its own theme, so media emulation alone cannot force light:
-     the explicit choice wins. Set it the same way the UI does. */
-  await tab.send('Runtime.evaluate', {
-    expression: `document.documentElement.dataset.theme = '${scheme}'`
+  await forceTheme(tab, scheme);
+  await tab.send('Page.reload', { ignoreCache: true });
+  await sleep(1800);
+  const themeNow = await tab.send('Runtime.evaluate', {
+    expression: `document.documentElement.dataset.theme + ' | ' + getComputedStyle(document.body).backgroundColor`,
+    returnByValue: true
   });
-  await sleep(250);
+  console.log(`  ${path.basename(file)} theme=${themeNow.result.value}`);
   const shot = await tab.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
   fs.writeFileSync(file, Buffer.from(shot.data, 'base64'));
   tab.close();
@@ -125,6 +137,7 @@ try {
 
     await fetch(`http://127.0.0.1:${PORT}/json/activate/${siteTarget.id}`);
     await sleep(400);
+    await forceTheme(tab, scheme);
     await tab.send('Page.reload', { ignoreCache: true });
     await sleep(1600);
 
@@ -133,9 +146,6 @@ try {
     });
     await tab.send('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-color-scheme', value: scheme }]
-    });
-    await tab.send('Runtime.evaluate', {
-      expression: `document.documentElement.dataset.theme = '${scheme}'`
     });
 
     async function waitForSiteLine(expected, tries = 40) {

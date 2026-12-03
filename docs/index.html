@@ -25,6 +25,7 @@
     <div class="links">
       <a href="index.html" aria-current="page">Home</a>
       <a href="docs.html">Docs</a>
+      <a href="platforms.html">Platforms</a>
       <a href="privacy.html">Privacy</a>
       <a href="terms.html">Terms</a>
       <a class="cta" href="https://github.com/ILIV007/Void-ads">GitHub</a>
@@ -43,10 +44,8 @@
     <div class="facts">
       <span class="fact">Chrome · Edge · Brave · Opera · Vivaldi</span>
       <span class="fact">Firefox 128+ · Android</span>
-      <span class="fact">Safari 16.4+ via converter</span>
       <span class="fact">Manifest V3</span>
       <span class="fact">MIT licensed</span>
-      <span class="fact">Filters compiled at build time</span>
     </div>
     <div class="downloads">
       <a class="btn btn-primary" href="https://github.com/ILIV007/Void-ads/releases/latest/download/void-ads-chrome.zip">
@@ -61,14 +60,20 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
         Universal build
       </a>
-      <a class="btn btn-ghost" href="https://github.com/ILIV007/Void-ads/releases/latest">All releases</a>
     </div>
     <p class="caption">
       Every browser has its own zip — Edge, Brave, Opera, Vivaldi and Safari included. The universal
       build loads in Chromium and Firefox from the same folder. Each is installed as an unpacked
       extension; the <a href="docs.html#install">install guide</a> takes about a minute, and the
-      full matrix is in <a href="https://github.com/ILIV007/Void-ads/blob/main/docs/platforms.md">supported platforms</a>.
+      full matrix is in <a href="platforms.html">platforms</a>.
     </p>
+
+    <div class="stats">
+      <div class="stat"><b>8</b><span>builds from one tree</span></div>
+      <div class="stat"><b>112</b><span>network rules</span></div>
+      <div class="stat"><b>66</b><span>cosmetic selectors</span></div>
+      <div class="stat"><b>0</b><span>requests in normal use</span></div>
+    </div>
 
     <div class="shots">
       <figure>
@@ -150,6 +155,42 @@
   </div>
 </section>
 
+<section id="evidence">
+  <div class="wrap">
+    <h2>Not a promise — a receipt</h2>
+    <p class="lede">
+      Every claim on this page is backed by a command you can run, a file you can read, or a hash you
+      can check. Where something is unverified, it says so.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <span class="k">Field run</span>
+        <h3>30 real sites</h3>
+        <p>News, sport, commerce, video and reference, in Latin, Arabic, Persian and CJK scripts.
+           Requests observed, requests blocked, cosmetic state, extension errors. Pages that never
+           loaded are reported, never counted as passes.</p>
+        <p><a class="mono" href="https://github.com/ILIV007/Void-ads/blob/main/docs/field-report.md">docs/field-report.md</a></p>
+      </div>
+      <div class="card">
+        <span class="k">Automated</span>
+        <h3>49 browser checks</h3>
+        <p>Real Chrome over CDP: unpacked install, service worker answer, ruleset enabled, an ad
+           request dropped while a control request passes, cosmetic CSS present, identity switch,
+           data clearing. Plus 143 artifact checks per build.</p>
+        <p><a class="mono" href="platforms.html#verify">what is verified</a></p>
+      </div>
+      <div class="card">
+        <span class="k">Supply chain</span>
+        <h3>Hash every download</h3>
+        <p>Each release carries <span class="mono">SHA256SUMS.txt</span> and
+           <span class="mono">build-info.txt</span>. The extension runs no downloaded code, so a
+           tampered zip is the only thing left to check — and it is a one-liner.</p>
+        <p><a class="mono" href="https://github.com/ILIV007/Void-ads/releases/latest">latest release</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="routes">
   <div class="wrap">
     <h2>Read before you install</h2>
@@ -224,6 +265,7 @@
   <div class="wrap">
     <span>MIT licensed.</span>
     <a href="docs.html">Docs</a>
+    <a href="platforms.html">Platforms</a>
     <a href="privacy.html">Privacy</a>
     <a href="terms.html">Terms</a>
     <a href="https://github.com/ILIV007/Void-ads">Source</a>

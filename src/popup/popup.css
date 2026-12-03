@@ -136,6 +136,10 @@ body { width: 360px; background: var(--va-frame); }
   background: var(--va-ink); color: var(--va-surface);
   font-size: 11.5px; font-weight: 700;
 }
+.avatar svg { width: 17px; height: 17px; display: block; }
+/* Inline glyph slot: the drawn set is injected at boot, so pages only carry a name. */
+.glyph { display: inline-grid; place-items: center; }
+.glyph svg { width: 15px; height: 15px; display: block; }
 .id-meta { flex: 1 1 auto; min-width: 0; }
 .id-meta strong { display: block; font-size: 12.5px; font-weight: 620; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .id-meta em { display: block; font-size: 10.5px; font-style: normal; color: var(--va-muted); }

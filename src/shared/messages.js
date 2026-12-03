@@ -3,6 +3,7 @@
     STATE: 'va:state',
     CREATE: 'va:create',
     RENAME: 'va:rename',
+    SET_ICON: 'va:set-icon',
     DELETE: 'va:delete',
     SWITCH: 'va:switch',
     SAVE_JAR: 'va:save-jar',
@@ -16,6 +17,7 @@
     UPDATE_STATUS: 'va:update-status',
     UPDATE_CHECK: 'va:update-check',
     UPDATE_APPLY: 'va:update-apply',
-    UPDATE_CLEAR: 'va:update-clear'
+    UPDATE_CLEAR: 'va:update-clear',
+    RESET: 'va:reset'
   };
 })();

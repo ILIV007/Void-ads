@@ -4,23 +4,26 @@
    That way the first paint is already correct with no theme attribute and no
    flash of the wrong palette.
 
+   The palette is deliberately monochrome: black, white and neutral greys, no hue.
+   Identity colours are a grey ramp, so nothing in the UI competes with the page.
+
    Theming contract:
      no attribute          -> dark
      data-theme="light"    -> light
      data-theme="dark"     -> dark
      data-theme="system"   -> follows prefers-color-scheme */
 :root {
-  --va-frame: #16110E;
-  --va-surface: #181310;
-  --va-card: #211B17;
-  --va-ink: #FFF9F6;
-  --va-muted: #BDB6B1;
-  --va-line: #2F2926;
-  --va-hover: #3B3532;
-  --va-active: #59524F;
-  --va-accent: #FFF9F6;
-  --va-ntp: #181310;
-  --va-rule: #59524F;
+  --va-frame: #000000;
+  --va-surface: #000000;
+  --va-card: #0D0D0D;
+  --va-ink: #FFFFFF;
+  --va-muted: #A3A3A3;
+  --va-line: #262626;
+  --va-hover: #1A1A1A;
+  --va-active: #404040;
+  --va-accent: #FFFFFF;
+  --va-ntp: #000000;
+  --va-rule: #404040;
   --va-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .5);
   --va-radius: 10px;
   --va-font: -apple-system, "Segoe UI", Inter, system-ui, sans-serif;
@@ -29,34 +32,34 @@
 }
 
 :root[data-theme="light"] {
-  --va-frame: #FBF4EE;
+  --va-frame: #FFFFFF;
   --va-surface: #FFFFFF;
   --va-card: #FFFFFF;
-  --va-ink: #181310;
-  --va-muted: #706964;
-  --va-line: #F5E7DB;
-  --va-hover: #E3DBD7;
-  --va-active: #BDB6B1;
-  --va-accent: #2F2926;
-  --va-ntp: #FFF9F6;
-  --va-rule: #D1CBC7;
+  --va-ink: #000000;
+  --va-muted: #525252;
+  --va-line: #E5E5E5;
+  --va-hover: #F5F5F5;
+  --va-active: #D4D4D4;
+  --va-accent: #000000;
+  --va-ntp: #FFFFFF;
+  --va-rule: #D4D4D4;
   --va-shadow: 0 1px 2px rgba(24, 19, 16, .06), 0 8px 24px rgba(24, 19, 16, .08);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: light) {
   :root[data-theme="system"] {
-    --va-frame: #FBF4EE;
+    --va-frame: #FFFFFF;
     --va-surface: #FFFFFF;
     --va-card: #FFFFFF;
-    --va-ink: #181310;
-    --va-muted: #706964;
-    --va-line: #F5E7DB;
-    --va-hover: #E3DBD7;
-    --va-active: #BDB6B1;
-    --va-accent: #2F2926;
-    --va-ntp: #FFF9F6;
-    --va-rule: #D1CBC7;
+    --va-ink: #000000;
+    --va-muted: #525252;
+    --va-line: #E5E5E5;
+    --va-hover: #F5F5F5;
+    --va-active: #D4D4D4;
+    --va-accent: #000000;
+    --va-ntp: #FFFFFF;
+    --va-rule: #D4D4D4;
     --va-shadow: 0 1px 2px rgba(24, 19, 16, .06), 0 8px 24px rgba(24, 19, 16, .08);
     color-scheme: light;
   }

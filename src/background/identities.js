@@ -5,7 +5,14 @@
 (function () {
   const { api, hasContainers, getState, setState, uid } = globalThis.VoidApi;
   const FIELDS = ['name', 'value', 'domain', 'path', 'secure', 'httpOnly', 'sameSite', 'expirationDate', 'hostOnly', 'storeId', 'partitionKey'];
-  const COLORS = { toolbar: '#8E8E93', blue: '#3B82F6', turquoise: '#06B6D4', green: '#22C55E', yellow: '#EAB308', orange: '#F97316', red: '#EF4444', pink: '#EC4899', purple: '#A855F7' };
+  /* Monochrome by design: an identity is told apart by weight, not by hue. Old
+     keys are kept so existing profiles keep their swatch after an update. */
+  const COLORS = {
+    toolbar: '#A3A3A3', ink: '#FFFFFF', ash: '#E5E5E5', mist: '#D4D4D4',
+    slate: '#8A8A8A', graphite: '#737373', steel: '#5C5C5C', coal: '#474747',
+    blue: '#D4D4D4', turquoise: '#E5E5E5', green: '#BFBFBF', yellow: '#FFFFFF',
+    orange: '#8A8A8A', red: '#5C5C5C', pink: '#E5E5E5', purple: '#737373'
+  };
 
   const cookieUrl = (c) => `${c.secure ? 'https' : 'http'}://${String(c.domain || '').replace(/^\./, '')}${c.path || '/'}`;
 
@@ -65,12 +72,17 @@
     try { await api.action.setBadgeText({ text: '' }); } catch (_) { /* no action api */ }
   }
 
-  async function createIdentity(name, colorKey) {
+  /* The glyph is a name from the drawn set (src/icons/ui). An old or imported
+     profile without one falls back to "person" in the UI, not here. */
+  const ICONS = ['person', 'briefcase', 'shopping-bag', 'globe', 'gamepad', 'flask'];
+  const iconOr = (key) => (ICONS.includes(key) ? key : 'person');
+
+  async function createIdentity(name, colorKey, iconKey) {
     const st = await getState();
     const clean = String(name || '').trim().slice(0, 24) || `Identity ${st.identities.length + 1}`;
     const color = COLORS[colorKey] ? colorKey : 'toolbar';
     const identity = {
-      id: uid(), name: clean, color, colorHex: COLORS[color],
+      id: uid(), name: clean, color, colorHex: COLORS[color], icon: iconOr(iconKey),
       containerId: null, jar: [], createdAt: Date.now(), stats: { switches: 0 }
     };
     if (hasContainers && st.settings.useContainers) identity.containerId = await ensureContainer(clean);
@@ -154,6 +166,15 @@
     return identity;
   }
 
+  async function setIcon(id, iconKey) {
+    const st = await getState();
+    const identity = st.identities.find((x) => x.id === id);
+    if (!identity) return null;
+    identity.icon = iconOr(iconKey);
+    await setState({ identities: st.identities });
+    return identity;
+  }
+
   async function deleteIdentity(id) {
     const st = await getState();
     const identity = st.identities.find((i) => i.id === id);
@@ -178,6 +199,6 @@
 
   globalThis.VoidIdentity = {
     createIdentity, switchTo, saveActiveJar,
-    renameIdentity, deleteIdentity, nextIdentity, badge, captureJar, applyJar
+    renameIdentity, setIcon, deleteIdentity, nextIdentity, badge, captureJar, applyJar
   };
 })();

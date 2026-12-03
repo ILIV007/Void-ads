@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" data-aliases="region country network web browsing" data-waive-gap="the meridian meets the circle at both poles, as it must on a globe" data-waive-heavy="a globe is a sphere plus two meridians; no lighter version still reads as one">
+  <circle cx="12" cy="12" r="9.5"/>
+  <path d="M12 2.5a14.5 14.5 0 0 0 0 19 14.5 14.5 0 0 0 0-19"/>
+  <path d="M2.5 12h19"/>
+</svg>

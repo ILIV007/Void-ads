@@ -9,6 +9,7 @@
 <p align="center">
   <a href="https://iliv007.github.io/Void-ads/">Website</a> ·
   <a href="https://iliv007.github.io/Void-ads/docs.html">Documentation</a> ·
+  <a href="https://iliv007.github.io/Void-ads/platforms.html">Platforms</a> ·
   <a href="docs/platforms.md">Supported platforms</a> ·
   <a href="https://iliv007.github.io/Void-ads/privacy.html">Privacy</a> ·
   <a href="https://github.com/ILIV007/Void-ads/releases/latest">Download</a>
@@ -20,8 +21,10 @@ sessions side by side — without an account, a server, or a fingerprint farm.
 - **One package, every browser.** A single universal build plus a tuned build per store.
 - **Nothing runs remotely.** Filters are compiled on the build machine; the extension only
   reads declarative rules. No parser, no `eval`, no remote code.
-- **~141 KB installed**, 84 KB of JS, 31 files.
+- **143 KB installed**, 85 KB of JS, 31 files.
 - **No telemetry, no analytics, no account.**
+- **Monochrome by design.** Black, white and grey in both themes; profiles are told apart by drawn
+  glyphs, not by colour.
 - **Tested against the real web**, not only fixtures: 30 sites across categories, regions and scripts.
 
 ## Install
@@ -45,7 +48,7 @@ npm install        # one dev dependency: the build-time filter parser
 npm run build      # compile filters, then emit all eight dist targets
 npm run verify     # assert the built artifacts
 npm test           # 51 assertions, no browser
-npm run test:e2e   # 45 checks, real Chrome over CDP
+npm run test:e2e   # 49 checks, real Chrome over CDP
 npm run test:field # 30 real sites + edge conditions, writes docs/field-report.md
 npm run test:firefox # Firefox accepts and enables the build
 npm run release    # build + zips + SHA256SUMS.txt

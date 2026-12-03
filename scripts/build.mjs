@@ -13,9 +13,14 @@
 
    Usage: node scripts/build.mjs [target...] */
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
+
+/* The drawn set is compiled into src/shared/glyphs.js before anything is copied,
+   so dist always matches the sources it was built from. */
+execFileSync(process.execPath, [path.join(import.meta.dirname, 'make-glyphs.mjs')], { stdio: 'inherit' });
 const src = path.join(root, 'src');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
@@ -168,7 +173,7 @@ for (const name of names) {
   /* icon256/512 and logo.svg are store and site art, not extension payload.
      sw.js is the Chromium entry point only; Firefox and universal load the
      module list instead, and shipping an unused entry point is dead weight. */
-  const skip = ['icon256.png', 'icon512.png', 'icon256-off.png', 'icon512-off.png', 'logo.svg', 'logo-off.svg'];
+  const skip = ['icon256.png', 'icon512.png', 'icon256-off.png', 'icon512-off.png', 'logo.svg', 'logo-off.svg', 'ui'];
   if (name === 'firefox') skip.push('sw.js');
   copyTree(src, out, skip);
   fs.mkdirSync(path.join(out, 'rules'), { recursive: true });

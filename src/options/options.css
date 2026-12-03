@@ -62,8 +62,17 @@ button {
 }
 button:hover { opacity: .88; }
 button:focus-visible { outline: 2px solid var(--va-ink); outline-offset: 2px; }
+.icon-select {
+  flex: 0 0 auto; width: 96px; margin-right: 6px; padding: 5px 6px;
+  border-radius: 7px; border: 1px solid var(--va-line);
+  background: var(--va-surface); color: var(--va-ink); font: inherit; font-size: 11.5px;
+}
+.icon-select:focus-visible { outline: 2px solid var(--va-ink); outline-offset: 2px; }
 button.ghost { background: transparent; color: var(--va-muted); box-shadow: inset 0 0 0 1px var(--va-line); font-weight: 500; }
 button.ghost:hover { background: var(--va-hover); color: var(--va-ink); opacity: 1; }
+button.ghost.danger { color: var(--va-ink); box-shadow: inset 0 0 0 1px var(--va-line); }
+button.ghost.danger:hover { background: var(--va-hover); color: var(--va-ink); }
+button.ghost.danger.armed { background: var(--va-ink); color: var(--va-surface); box-shadow: inset 0 0 0 1px var(--va-ink); }
 button[disabled] { opacity: .45; cursor: default; }
 input[type="text"] {
   padding: 7px 10px; border-radius: 8px; border: 1px solid var(--va-line);

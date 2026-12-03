@@ -3,6 +3,23 @@
 All notable changes are recorded here. Versions follow the release zips published under
 [Releases](https://github.com/ILIV007/Void-ads/releases).
 
+## 0.7.4 — 2026-12-04
+
+First Mozilla-signed build. Same code as 0.7.3; this release exists so the add-on has a
+`web-ext sign` signature that Firefox Release keeps across restarts.
+
+### Docs
+
+- Install guide rewritten for every target: per-browser extension URLs, Firefox temporary vs signed
+  vs Developer Edition (with the sign command), Firefox for Android debug menu, and a five-step
+  "first run" checklist so a fresh install can be verified in a minute.
+- `npm run firefox:dev` for a throwaway profile with hot reload.
+
+### Packaging
+
+- `release/void-ads-0.7.4-signed.xpi` — signed by addons.mozilla.org, installs permanently via
+  `about:addons` then gear icon then "Install Add-on From File...".
+
 ## 0.7.3 — 2026-12-03
 
 ### Security

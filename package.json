@@ -1,6 +1,6 @@
 {
   "name": "void-ads",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "description": "Ad blocking with verifiable filter updates, consent rejection and identity isolation",
   "type": "module",
   "scripts": {
@@ -20,7 +20,9 @@
     "sync:site": "node scripts/sync-site.mjs",
     "test:field": "node test/field.mjs --wide --report",
     "test:firefox": "node test/firefox.mjs",
-    "firefox:dev": "npx --yes web-ext run --source-dir dist/firefox"
+    "firefox:dev": "npx --yes web-ext run --source-dir dist/firefox",
+    "sign:amo": "npx --yes web-ext sign --source-dir dist/firefox --channel=listed --amo-metadata store/amo-metadata.json --artifacts-dir release/amo",
+    "sign:amo:unlisted": "npx --yes web-ext sign --source-dir dist/firefox --channel=unlisted --artifacts-dir release/amo"
   },
   "license": "MIT",
   "devDependencies": {

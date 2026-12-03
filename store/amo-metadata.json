@@ -1,0 +1,32 @@
+{
+  "name": {
+    "en-US": "Void Ads"
+  },
+  "summary": {
+    "en-US": "Ad and tracker blocking, cookie-banner rejection, and separate cookie jars per identity. Runs locally: no account, no telemetry, no remote code."
+  },
+  "categories": [
+    "privacy-security"
+  ],
+  "license": "MIT",
+  "homepage": {
+    "en-US": "https://iliv007.github.io/Void-ads/"
+  },
+  "support_url": {
+    "en-US": "https://github.com/ILIV007/Void-ads/issues"
+  },
+  "privacy_policy": {
+    "url": {
+      "en-US": "https://iliv007.github.io/Void-ads/privacy.html"
+    }
+  },
+  "description": {
+    "en-US": "<p>Void Ads blocks ad and tracker requests, removes the empty boxes they leave behind, rejects cookie banners, and keeps several isolated cookie jars so one site cannot follow you across identities.</p><p><strong>What it does</strong></p><ul><li>Blocks network requests from a filter list compiled into the extension at build time.</li><li>Hides the page elements those requests would have filled, using exact selector tokens rather than guessed names.</li><li>Rejects cookie banners with a click-then-verify pass, and removes consent walls that cannot be dismissed.</li><li>Switches identity per site: each identity is a separate cookie jar, so signing in as an identity is a genuinely separate session.</li><li>Pauses protection for one site for 15 minutes, an hour, or a session, and restores blocked content immediately.</li></ul><p><strong>What it does not do</strong></p><p>No account, no telemetry, no analytics, no cloud sync, no remote configuration, and no remotely hosted code. Settings, identities and the allowlist live in the browser's local extension storage. Filter updates are optional, signed data only, and are never executed.</p><p><strong>Permissions, and why</strong></p><ul><li><strong>Access to all sites</strong> — blocking and element hiding only work where the extension can see the request and the document.</li><li><strong>Cookies</strong> — a cookie jar per identity is the feature; cookies are copied between the browser and local storage only.</li><li><strong>Tabs</strong> — the popup reports per-tab counts, and pausing applies to the tab in front of you.</li><li><strong>declarativeNetRequest</strong> — the blocking engine. Rules are static or compiled at build time; nothing is evaluated at runtime.</li><li><strong>Context menus and storage</strong> — the element picker's right-click entry, and settings.</li></ul><p>Source, tests and the full audit trail: https://github.com/ILIV007/Void-ads</p>"
+  },
+  "version": {
+    "license": "MIT",
+    "release_notes": {
+      "en-US": "First signed release. Blocking, cosmetic filtering, cookie-banner rejection, wall removal, per-identity cookie jars, per-site pause, allowlist, export/import, and filter updates. No account and no telemetry."
+    }
+  }
+}

@@ -185,9 +185,19 @@
     return { ok: true };
   }
 
+  /* The MAIN-world script runs from a static manifest entry and cannot read
+     storage, so this script publishes the switch on the document element and the
+     MAIN world reads it. Without this the "scriptlets" toggle did nothing. */
+  function publishFlags(settings) {
+    try {
+      document.documentElement.dataset.voidScriptlets = settings && settings.scriptlets ? '1' : '0';
+    } catch (_) { /* detached document */ }
+  }
+
   async function init() {
     try {
       const { settings } = await getState();
+      publishFlags(settings);
       cosmeticOn = !!settings.cosmetic;
       if (cosmeticOn) paint(); else clear();
       const stored = await api.storage.local.get(['hidden']);
@@ -214,6 +224,7 @@
     if (area !== 'local') return;
     if (changes.settings) {
       const next = changes.settings.newValue || {};
+      publishFlags(next);
       cosmeticOn = !!next.cosmetic;
       if (cosmeticOn) paint(); else clear();
     }

@@ -7,6 +7,19 @@
    the page before an ISOLATED world script can see them. */
 (function () {
   if (globalThis.__voidAdsScriptlets) return;
+
+  /* The switch lives in extension storage, which a MAIN-world script cannot read.
+     cosmetic.js publishes it as data-void-scriptlets; the attribute may land a
+     moment after this script starts, so wait briefly rather than guessing. */
+  function allowed(tries) {
+    const flag = document.documentElement && document.documentElement.dataset.voidScriptlets;
+    if (flag === '1') return true;
+    if (flag === '0' || tries <= 0) return false;
+    setTimeout(() => allowed(tries - 1), 100);
+    return false;
+  }
+  if (!allowed(15)) return;
+
   globalThis.__voidAdsScriptlets = true;
 
   const WALL_SELECTORS = [

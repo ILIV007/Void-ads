@@ -381,11 +381,34 @@
       if (!file) return;
       try {
         const parsed = JSON.parse(await file.text());
-        const allowed = ['identities', 'activeIdentityId', 'allowlist', 'settings', 'scratch', 'hidden', 'consentedHosts', 'updates'];
+        /* A backup is user-supplied input, so every key is type-checked before it
+           reaches storage: a string where a list belongs used to break the popup
+           on the next boot, with no error to explain why. */
+        const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+        const isIdentity = (v) => isObject(v) && typeof v.id === 'string' && typeof v.name === 'string';
         const clean = {};
-        for (const key of allowed) if (key in parsed) clean[key] = parsed[key];
+        const skipped = [];
+        const keep = (key, ok, value) => { if (ok) clean[key] = value; else skipped.push(key); };
+
+        if (Array.isArray(parsed.identities) && parsed.identities.every(isIdentity)) {
+          keep('identities', parsed.identities.length > 0, parsed.identities);
+        } else if ('identities' in parsed) skipped.push('identities');
+        if (typeof parsed.activeIdentityId === 'string') keep('activeIdentityId', true, parsed.activeIdentityId);
+        if (Array.isArray(parsed.allowlist) && parsed.allowlist.every((h) => typeof h === 'string')) {
+          keep('allowlist', true, parsed.allowlist);
+        } else if ('allowlist' in parsed) skipped.push('allowlist');
+        if (isObject(parsed.settings)) keep('settings', true, parsed.settings);
+        else if ('settings' in parsed) skipped.push('settings');
+        for (const key of ['scratch', 'hidden', 'consentedHosts', 'updates']) {
+          if (isObject(parsed[key])) clean[key] = parsed[key];
+          else if (key in parsed) skipped.push(key);
+        }
+
+        if (!Object.keys(clean).length) throw new Error('nothing recognisable in this file');
         await api.storage.local.set(clean);
-        note('Imported. Reload the page for cosmetic changes.');
+        note(skipped.length
+          ? `Imported. Skipped ${skipped.join(', ')} (wrong type). Reload the page for cosmetic changes.`
+          : 'Imported. Reload the page for cosmetic changes.');
         await load();
       } catch (error) {
         note(`Import failed: ${error.message}`);

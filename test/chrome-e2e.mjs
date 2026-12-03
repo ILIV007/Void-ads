@@ -385,6 +385,40 @@ try {
     expression: `JSON.stringify({ style: !!document.getElementById('void-ads-cosmetic'), hidden: (() => { const el = document.getElementById('adblock-probe'); return el ? getComputedStyle(el).display === 'none' : null; })() })`,
     returnByValue: true
   })).result.value || '{}');
+  /* The "scriptlets" switch was dead until it was published on <html>: the MAIN-world
+     script cannot read storage. Assert both directions, not just the happy path. */
+  {
+    const setScriptlets = async (value) => {
+      const target = await getSw();
+      const sw = await cdp(target.webSocketDebuggerUrl);
+      await sw.send('Runtime.evaluate', {
+        expression: `(async () => { const st = await VoidApi.getState();
+          await VoidApi.setState({ settings: Object.assign({}, st.settings, { scriptlets: ${value} }) }); })()`,
+        awaitPromise: true
+      });
+      sw.close();
+    };
+    await setScriptlets(false);
+    await page.send('Page.reload', { ignoreCache: true });
+    await sleep(2500);
+    const off = JSON.parse((await page.send('Runtime.evaluate', {
+      expression: `JSON.stringify({ marker: !!window.__voidAdsScriptlets, wallThere: !!document.getElementById('adblock-wall'), flag: document.documentElement.dataset.voidScriptlets })`,
+      returnByValue: true
+    })).result.value || '{}');
+    check('scriptlet switch off leaves the wall alone',
+      off.marker === false && off.wallThere === true && off.flag === '0', JSON.stringify(off));
+
+    await setScriptlets(true);
+    await page.send('Page.reload', { ignoreCache: true });
+    await sleep(2500);
+    const back = JSON.parse((await page.send('Runtime.evaluate', {
+      expression: `JSON.stringify({ marker: !!window.__voidAdsScriptlets, wallGone: !document.getElementById('adblock-wall'), flag: document.documentElement.dataset.voidScriptlets })`,
+      returnByValue: true
+    })).result.value || '{}');
+    check('scriptlet switch on removes the wall again',
+      back.marker === true && back.wallGone === true && back.flag === '1', JSON.stringify(back));
+  }
+
   check('cosmetic CSS present', cosmetic.style === true, JSON.stringify(cosmetic));
   check('ad container hidden by cosmetic CSS', cosmetic.hidden === true);
 

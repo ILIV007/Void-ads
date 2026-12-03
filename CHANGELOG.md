@@ -3,6 +3,24 @@
 All notable changes are recorded here. Versions follow the release zips published under
 [Releases](https://github.com/ILIV007/Void-ads/releases).
 
+## 0.7.3 — 2026-12-03
+
+### Fixed
+
+- **The scriptlets switch did nothing.** The MAIN-world script is declared statically, so it ran
+  everywhere and never read `settings.scriptlets`. The ISOLATED content script now publishes the
+  switch on `<html>` and the MAIN world exits when it is off. Two end-to-end checks assert both
+  directions.
+- **Import accepted any shape.** A backup was written to storage after a key-name check only, so a
+  malformed file produced a popup that broke on the next boot. Every key is type-checked now, unusable
+  keys are skipped and named in the notice.
+
+### Added
+
+- `docs/parity-audit.md`: capability matrix against three public blockers, the debug findings, each
+  setting traced to its consumer and its assertion, and the ordered list of what parity would take.
+- Two end-to-end checks for the scriptlet switch (51 checks total).
+
 ## 0.7.2 — 2026-12-02
 
 ### Added

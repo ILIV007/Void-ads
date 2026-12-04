@@ -15,14 +15,15 @@
     "build:remote:pin": "node scripts/build-updates.mjs --pin",
     "package": "node scripts/package.mjs",
     "icons": "node scripts/make-icons.mjs",
-    "shots": "node scripts/shoot-pages.mjs",
+    "shots": "node scripts/shoot-pages.mjs docs/shots",
     "release": "npm run build && npm run package",
     "sync:site": "node scripts/sync-site.mjs",
     "test:field": "node test/field.mjs --wide --report",
     "test:firefox": "node test/firefox.mjs",
     "firefox:dev": "npx --yes web-ext run --source-dir dist/firefox",
     "sign:amo": "npx --yes web-ext sign --source-dir dist/firefox --channel=listed --amo-metadata store/amo-metadata.json --artifacts-dir release/amo",
-    "sign:amo:unlisted": "npx --yes web-ext sign --source-dir dist/firefox --channel=unlisted --artifacts-dir release/amo"
+    "sign:amo:unlisted": "npx --yes web-ext sign --source-dir dist/firefox --channel=unlisted --artifacts-dir release/amo",
+    "store:shots": "node scripts/store-shots.mjs"
   },
   "license": "MIT",
   "devDependencies": {

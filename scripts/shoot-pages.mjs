@@ -93,10 +93,10 @@ async function shoot(extId, page, file, scheme, width, height) {
     returnByValue: true
   });
   console.log(`  ${path.basename(file)} theme=${themeNow.result.value}`);
-  const shot = await tab.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+  const shot = await tab.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width, height, scale: 1 } });
   fs.writeFileSync(file, Buffer.from(shot.data, 'base64'));
   tab.close();
-  console.log(`${path.basename(file)} (${width}x${height}, ${scheme})`);
+  console.log(`${path.basename(file)} (${width * 2}x${height * 2}, ${scheme})`);
 }
 
 let chrome;
@@ -188,7 +188,7 @@ try {
 
     await tab.send('Page.bringToFront');
     await sleep(400);
-    const shot = await tab.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+    const shot = await tab.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: 380, height: 480, scale: 1 } });
     fs.writeFileSync(file, Buffer.from(shot.data, 'base64'));
     tab.close();
     site.close();

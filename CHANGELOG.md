@@ -15,6 +15,13 @@ First Mozilla-signed build. Same code as 0.7.3; this release exists so the add-o
   "first run" checklist so a fresh install can be verified in a minute.
 - `npm run firefox:dev` for a throwaway profile with hot reload.
 
+### Fixes
+
+- `npm run shots` wrote to `.shots/` while the site reads `docs/shots/`, so the published
+  screenshots had been frozen at v0.7.2. The script now writes the documented place, at 2x.
+- Store frames: `npm run store:shots` composes `store/screenshots/` (1280x800, rendered at 2x) from
+  those captures, with no image library in the dependency tree.
+
 ### Packaging
 
 - `release/void-ads-0.7.4-signed.xpi` — signed by addons.mozilla.org, installs permanently via

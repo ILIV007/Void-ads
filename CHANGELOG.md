@@ -17,6 +17,10 @@ First Mozilla-signed build. Same code as 0.7.3; this release exists so the add-o
 
 ### Fixes
 
+- Settings → Identities: the icon picker showed a text combobox, the name wrapped under it, and the
+  active chip sat flush against Delete. One row now reads left to right — glyph square (native picker
+  behind it, caret on hover), name, mode, saved, switches, then the actions with a 10px gap. Columns
+  are fixed-width with tabular numerals so headers and values line up.
 - `npm run shots` wrote to `.shots/` while the site reads `docs/shots/`, so the published
   screenshots had been frozen at v0.7.2. The script now writes the documented place, at 2x.
 - Store frames: `npm run store:shots` composes `store/screenshots/` (1280x800, rendered at 2x) from

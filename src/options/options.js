@@ -75,7 +75,21 @@
       const tr = document.createElement('tr');
       const isActive = identity.id === state.activeIdentityId;
 
+      /* One row per identity: a glyph square that opens the native picker, then the name.
+         The select is transparent and covers the square, so the visible control is the drawing
+         while the menu stays a native, keyboard-usable list. */
       const nameCell = document.createElement('td');
+      nameCell.className = 'who';
+      const inner = document.createElement('div');
+      inner.className = 'who-inner';
+
+      const pick = document.createElement('span');
+      pick.className = 'icon-pick';
+      const mark = document.createElement('span');
+      mark.className = 'glyph';
+      mark.setAttribute('data-glyph', identity.icon || 'person');
+      mark.setAttribute('aria-hidden', 'true');
+
       const input = document.createElement('input');
       input.type = 'text';
       input.className = 'name-input';
@@ -88,6 +102,7 @@
         try { await send(M.RENAME, { id: identity.id, name }); await load(); }
         catch (error) { note(String(error.message || error)); input.value = identity.name; }
       });
+
       const icon = document.createElement('select');
       icon.className = 'icon-select';
       icon.setAttribute('aria-label', `Icon for ${identity.name}`);
@@ -99,12 +114,19 @@
         icon.append(option);
       }
       icon.addEventListener('change', async () => {
+        mark.setAttribute('data-glyph', icon.value);
+        hydrateGlyphs(pick);
         try { await send(M.SET_ICON, { id: identity.id, icon: icon.value }); await load(); }
         catch (error) { note(String(error.message || error)); }
       });
-      nameCell.append(icon, input);
+      pick.append(mark, icon);
+
+      inner.append(pick, input);
+      nameCell.append(inner);
+      hydrateGlyphs(nameCell);
 
       const modeCell = document.createElement('td');
+      modeCell.className = 'mode';
       modeCell.textContent = state.mode === 'container'
         ? (identity.containerId ? 'container' : 'container (pending)')
         : 'cookie jar';
@@ -119,11 +141,13 @@
 
       const actionCell = document.createElement('td');
       actionCell.className = 'actions';
+      const actions = document.createElement('div');
+      actions.className = 'actions-inner';
       if (isActive) {
         const badge = document.createElement('span');
         badge.className = 'badge active';
         badge.textContent = 'active';
-        actionCell.append(badge);
+        actions.append(badge);
       } else {
         const use = document.createElement('button');
         use.className = 'ghost';
@@ -133,7 +157,7 @@
           try { await send(M.SWITCH, { id: identity.id }); await load(); }
           catch (error) { note(String(error.message || error)); use.disabled = false; }
         });
-        actionCell.append(use);
+        actions.append(use);
       }
       const remove = document.createElement('button');
       remove.className = 'ghost';
@@ -143,7 +167,8 @@
         await send(M.DELETE, { id: identity.id });
         await load();
       });
-      actionCell.append(remove);
+      actions.append(remove);
+      actionCell.append(actions);
 
       tr.append(nameCell, modeCell, savedCell, switchCell, actionCell);
       body.append(tr);

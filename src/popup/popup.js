@@ -225,7 +225,10 @@
     const list = $('id-list');
     list.textContent = '';
 
-    for (const identity of state.identities) {
+    /* Five rows keep the popup under the 600px a browser window allows, so the list never needs
+       its own scrollbar. The rest are one click away in Settings. */
+    const MAX_ROWS = 5;
+    for (const identity of state.identities.slice(0, MAX_ROWS)) {
       const option = document.createElement('button');
       option.type = 'button';
       option.className = 'id-option';
@@ -237,6 +240,7 @@
       avatar.setAttribute('aria-hidden', 'true');
 
       const name = document.createElement('span');
+      name.className = 'id-option-name';
       name.textContent = identity.name;
 
       const meta = document.createElement('small');
@@ -261,42 +265,46 @@
       list.append(option);
     }
 
-    const form = document.createElement('form');
-    form.className = 'new-id';
+    if (state.identities.length > MAX_ROWS) {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'id-more';
+      more.textContent = `${state.identities.length - MAX_ROWS} more in Settings`;
+      more.addEventListener('click', () => api.runtime.openOptionsPage());
+      list.append(more);
+    }
 
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.maxLength = 24;
-    input.placeholder = 'New identity name';
-    input.setAttribute('aria-label', 'New identity name');
-
-    const add = document.createElement('button');
-    add.type = 'submit';
-    add.textContent = 'Create';
-
-    form.append(input, add);
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const name = input.value.trim();
-      if (!name) return;
-      add.disabled = true;
-      try {
-        await send(M.CREATE, { name });
-        input.value = '';
-        await load();
-        flash(`Created ${name}`);
-      } catch (error) {
-        flash(String(error.message || error));
-      } finally {
-        add.disabled = false;
-      }
-    });
-
-    list.append(form);
+    /* The create form lives outside the list, so a long profile list can never push it out of reach. */
+    const form = $('new-id');
+    if (!form.dataset.bound) {
+      const input = $('new-id-name');
+      const add = form.querySelector('button');
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const name = input.value.trim();
+        if (!name) return;
+        add.disabled = true;
+        try {
+          const created = await send(M.CREATE, { name });
+          input.value = '';
+          await load();
+          flash(`Created ${created.name}`);
+        } catch (error) {
+          flash(String(error.message || error));
+        } finally {
+          add.disabled = false;
+        }
+      });
+      form.dataset.bound = '1';
+    }
   }
 
   function setExpanded(open) {
     $('id-list').hidden = !open;
+    $('new-id').hidden = !open;
+    /* Choosing a profile hides the report panels instead of stretching the popup past the window. */
+    if (open) document.documentElement.dataset.mode = 'switching';
+    else delete document.documentElement.dataset.mode;
     $('id-current').setAttribute('aria-expanded', open ? 'true' : 'false');
     const expand = $('expand');
     expand.setAttribute('aria-expanded', open ? 'true' : 'false');

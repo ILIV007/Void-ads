@@ -125,6 +125,19 @@ assert('stats message type is registered', VoidMsg.STATS === 'va:stats');
 await run('create A', () => VoidIdentity.createIdentity('Work', 'blue'));
 await run('create B', () => VoidIdentity.createIdentity('Personal', 'green'));
 
+/* Two profiles with the same label are impossible to tell apart in the popup list and in the
+   delete confirmation, so the second one gets a suffix instead of a duplicate. */
+const dupA = await run('create duplicate', () => VoidIdentity.createIdentity('work'));
+assert('duplicate identity name is suffixed', dupA && dupA.name === 'work 2', dupA && dupA.name);
+const renamed = await run('rename onto a taken name', () => VoidIdentity.renameIdentity(dupA.id, 'Work'));
+assert('rename onto a taken name is suffixed too', renamed && /^Work \d+$/.test(renamed.name), renamed && renamed.name);
+const named = await run('create unnamed', () => VoidIdentity.createIdentity(''));
+assert('unnamed identity still gets a label', !!(named && named.name), named && named.name);
+await run('drop the duplicates', async () => {
+  await VoidIdentity.deleteIdentity(dupA.id);
+  await VoidIdentity.deleteIdentity(named.id);
+});
+
 let st = await Promise.resolve(VoidApi.getState());
 assert('two identities created', st.identities.length === 2, `got ${st.identities.length}`);
 assert('first is active', st.activeIdentityId === st.identities[0].id);
@@ -149,7 +162,18 @@ const on = await run('ruleset on', () => VoidBlocker.syncRuleset());
 assert('ruleset enabled', on === true && enabledRulesets.includes('void-ads'));
 
 await run('allow add', () => VoidBlocker.addAllow('news.example.com'));
-await run('allow add bad', () => VoidBlocker.addAllow('not a domain'));
+
+/* Junk used to be stored verbatim: the chip appeared and did nothing. It has to be refused
+   with a reason, and a URL has to be reduced to the host it names. */
+let junkError = '';
+try { await VoidBlocker.addAllow('not a domain'); } catch (err) { junkError = err.message; }
+assert('junk allowlist entry is refused with a reason', /host like/.test(junkError), junkError);
+const afterJunk = await Promise.resolve(VoidApi.getState());
+assert('junk never reaches storage', !afterJunk.allowlist.includes('not a domain'), JSON.stringify(afterJunk.allowlist));
+const fromUrl = await run('allow add url', () => VoidBlocker.addAllow('https://News.Example.com/some/path'));
+assert('a pasted URL becomes its host', fromUrl.includes('news.example.com'), JSON.stringify(fromUrl));
+assert('allowlist stays free of protocol and path', !fromUrl.some((d) => /[:/]/.test(d)), JSON.stringify(fromUrl));
+
 const rules = dynamicRules.flatMap((r) => [
   ...(r.condition.requestDomains || []),
   ...(r.condition.initiatorDomains || [])

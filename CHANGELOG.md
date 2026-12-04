@@ -17,7 +17,19 @@ First Mozilla-signed build. Same code as 0.7.3; this release exists so the add-o
 
 ### Fixes
 
-- Settings → Identities: the icon picker showed a text combobox, the name wrapped under it, and the
+- Popup, profile row: `.id-option span` also matched the avatar, so the 24px square stretched into a
+  full-width box. The name has its own class and the avatar is pinned.
+- Popup, profile switcher: 778px of content inside a 600px window meant a scrollbar inside a scrollbar.
+  It lists five profiles, offers "N more in Settings", and hides the hero, the stopped hosts and the
+  picker button while it is open: 581px, no scroll.
+- Allowlist: a bare word, a URL or a host with a space used to be stored verbatim, so a chip appeared
+  and matched nothing. Entries are normalised to a host, validated, and refused with a reason under
+  the field; long hosts truncate inside the chip instead of widening the card.
+- Identity names are unique: a second "Main" becomes "Main 2", on create and on rename. The "frame"
+  glyph was missing from the background allowlist, so picking it fell back to "person".
+- Settings at phone width (380px): the masthead wraps instead of squeezing the lede into one word per
+  row, and the table drops the Mode column so the actions are not clipped.
+- Settings -> Identities: the icon picker showed a text combobox, the name wrapped under it, and the
   active chip sat flush against Delete. One row now reads left to right — glyph square (native picker
   behind it, caret on hover), name, mode, saved, switches, then the actions with a 10px gap. Columns
   are fixed-width with tabular numerals so headers and values line up.

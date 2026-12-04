@@ -189,7 +189,12 @@
     for (const domain of state.allowlist) {
       const chip = document.createElement('span');
       chip.className = 'chip';
-      chip.append(document.createTextNode(domain));
+      chip.title = domain;
+      /* Long hosts have to truncate inside the chip instead of pushing the card wider. */
+      const label = document.createElement('span');
+      label.className = 'chip-label';
+      label.textContent = domain;
+      chip.append(label);
       const remove = document.createElement('button');
       remove.textContent = '×';
       remove.title = `Remove ${domain}`;
@@ -331,11 +336,12 @@
     $('add-allow').addEventListener('click', async () => {
       const domain = $('allow-domain').value.trim();
       if (!domain) return;
+      $('allow-note').textContent = '';
       try {
         await send(M.ALLOW_ADD, { domain });
         $('allow-domain').value = '';
         await load();
-      } catch (error) { note(String(error.message || error)); }
+      } catch (error) { $('allow-note').textContent = String(error.message || error); }
     });
 
     $('update-check').addEventListener('click', async () => {

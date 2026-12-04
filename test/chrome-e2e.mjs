@@ -555,6 +555,109 @@ try {
       readPage.close();
     }
   }
+  /* Allowlist input: junk used to be stored verbatim, so the chip appeared and did nothing, and a
+     pasted URL was never reduced to its host. Long hosts also pushed the card wider than the page. */
+  {
+    const allowUrl = `chrome-extension://${extId}/options/options.html`;
+    const allowTarget = await putJson(`/json/new?${allowUrl}`);
+    const allowPage = await cdp(allowTarget.webSocketDebuggerUrl);
+    await allowPage.send('Runtime.enable');
+    await allowPage.send('Emulation.setDeviceMetricsOverride', {
+      width: 380, height: 900, deviceScaleFactor: 1, mobile: false
+    });
+    await sleep(1500);
+    const allow = JSON.parse((await allowPage.send('Runtime.evaluate', {
+      expression: `(async () => {
+        const longHost = 'a-very-long-hostname-' + 'x'.repeat(36) + '.example.co.uk';
+        await chrome.runtime.sendMessage({ type: 'va:allow-add', payload: { domain: longHost } });
+        const junk = await chrome.runtime.sendMessage({ type: 'va:allow-add', payload: { domain: 'not a domain' } });
+        document.getElementById('allow-domain').value = 'https://Example.com/some/path';
+        document.getElementById('add-allow').click();
+        await new Promise((r) => setTimeout(r, 1200));
+        const st = await chrome.storage.local.get(['allowlist']);
+        const chips = [...document.querySelectorAll('.chip')];
+        const card = document.getElementById('allow-chips').closest('.card').getBoundingClientRect();
+        return JSON.stringify({
+          junkOk: junk.ok,
+          junkError: junk.ok ? '' : junk.error,
+          allowlist: st.allowlist || [],
+          chipOverflow: chips.some((c) => c.getBoundingClientRect().right > card.right + 1),
+          docOverflow: document.documentElement.scrollWidth > window.innerWidth + 1
+        });
+      })()`,
+      awaitPromise: true, returnByValue: true
+    })).result.value || '{}');
+    check('junk allowlist entry is refused with a reason',
+      allow.junkOk === false && /host like example\.com/.test(allow.junkError || ''), allow.junkError);
+    check('a pasted URL is stored as its host',
+      allow.allowlist.includes('example.com') && !allow.allowlist.some((d) => /[:/\s]/.test(d)),
+      JSON.stringify(allow.allowlist));
+    check('long allowlist host truncates instead of widening the page',
+      allow.chipOverflow === false && allow.docOverflow === false);
+    allowPage.close();
+  }
+
+  /* Popup with more profiles than fit: the list scrolls, and the create form has to sit outside
+     that scroller or it becomes unreachable. */
+  {
+    const siteTarget = await putJson('/json/new?https://example.com');
+    const sitePage = await cdp(siteTarget.webSocketDebuggerUrl);
+    await sitePage.send('Page.enable');
+    await sleep(700);
+
+    const popupTarget = await putJson(`/json/new?chrome-extension://${extId}/popup/popup.html`);
+    const popup = await cdp(popupTarget.webSocketDebuggerUrl);
+    await popup.send('Runtime.enable');
+    await popup.send('Emulation.setDeviceMetricsOverride', {
+      width: 380, height: 600, deviceScaleFactor: 1, mobile: false
+    });
+    await sleep(1200);
+    await popup.send('Runtime.evaluate', {
+      expression: `(async () => {
+        for (let i = 0; i < 6; i++) {
+          await chrome.runtime.sendMessage({ type: 'va:create', payload: { name: 'Probe ' + i } });
+        }
+      })()`,
+      awaitPromise: true
+    });
+    await popup.send('Page.reload', { ignoreCache: true });
+    await sleep(1400);
+    const listInfo = JSON.parse((await popup.send('Runtime.evaluate', {
+      expression: `(() => {
+        document.getElementById('expand').click();
+        const list = document.getElementById('id-list');
+        const form = document.getElementById('new-id');
+        return JSON.stringify({
+          rows: list.querySelectorAll('.id-option').length,
+          listScrolls: list.scrollHeight > list.clientHeight + 1,
+          moreRow: !!list.querySelector('.id-more'),
+          bodyHeight: Math.round(document.body.getBoundingClientRect().height),
+          viewport: window.innerHeight,
+          listHeight: Math.round(list.getBoundingClientRect().height),
+          formOutsideList: !list.contains(form),
+          formVisible: !form.hidden && form.getBoundingClientRect().height > 0,
+          avatar: (() => { const a = list.querySelector('.id-option .avatar'); const r = a && a.getBoundingClientRect(); return r ? [Math.round(r.width), Math.round(r.height)] : [0, 0]; })(),
+          rowHeight: (() => { const o = list.querySelector('.id-option'); return o ? Math.round(o.getBoundingClientRect().height) : 0; })(),
+          pageOverflowX: document.documentElement.scrollWidth > window.innerWidth + 1
+        });
+      })()`,
+      returnByValue: true
+    })).result.value || '{}');
+    check('popup shows five rows and points the rest to Settings',
+      listInfo.rows === 5 && listInfo.moreRow === true, JSON.stringify({ rows: listInfo.rows, more: listInfo.moreRow }));
+    check('profile picker fits the popup without an inner scrollbar',
+      listInfo.listScrolls === false && listInfo.bodyHeight <= listInfo.viewport,
+      JSON.stringify({ h: listInfo.listHeight, body: listInfo.bodyHeight, viewport: listInfo.viewport }));
+    check('create form stays outside the scrolling list',
+      listInfo.formOutsideList === true && listInfo.formVisible === true);
+    check('popup does not scroll sideways', listInfo.pageOverflowX === false);
+    check('identity row keeps a 24px avatar and one-line height',
+      listInfo.avatar[0] === 24 && listInfo.avatar[1] === 24 && listInfo.rowHeight <= 40,
+      JSON.stringify({ avatar: listInfo.avatar, row: listInfo.rowHeight }));
+    popup.close();
+    sitePage.close();
+  }
+
   page.close();
 } catch (err) {
   console.log('ERROR ' + (err && err.message ? err.message : err));

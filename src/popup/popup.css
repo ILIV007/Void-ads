@@ -148,18 +148,37 @@ body { width: 360px; background: var(--va-frame); }
 
 .id-list { display: grid; gap: 4px; margin-top: 6px; }
 .id-list[hidden] { display: none; }
+/* Five rows plus the create form fit the window a browser gives a popup, so nothing scrolls. */
+.id-list { margin-bottom: 6px; }
+.id-more {
+  display: block; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--va-muted); font-size: 11px; text-align: left; cursor: pointer;
+}
+.id-more:hover { background: var(--va-hover); color: var(--va-ink); }
+
+/* While the profile picker is open the popup stops being a report and becomes a list: the hero,
+   the stopped hosts, the picker button and the footer step aside instead of pushing the list
+   below the fold. */
+/* The footer stays: pausing and the per-site switch are still useful while you pick a profile. */
+:root[data-mode="switching"] .hero,
+:root[data-mode="switching"] .stopped,
+:root[data-mode="switching"] .actions { display: none; }
+:root[data-mode="switching"] .pause { margin-top: 12px; }
 .id-option {
   display: flex; align-items: center; gap: 8px;
   padding: 5px 8px; border: 0; border-radius: 8px; cursor: pointer;
   background: transparent; text-align: left; font-size: 12px;
 }
 .id-option:hover { background: var(--va-hover); }
-.id-option .avatar { width: 24px; height: 24px; border-radius: 7px; font-size: 11px; }
-.id-option span { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The avatar is a span too, so the flexible-name rule must not match it: that bug turned the
+   24px square into a full-width box. Name gets its own class, avatar is pinned. */
+.id-option .avatar { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 7px; font-size: 11px; }
+.id-option .id-option-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .id-option small { flex: 0 0 auto; font-size: 10px; color: var(--va-muted); font-family: var(--va-mono); }
 .id-option[aria-current="true"] { background: var(--va-hover); font-weight: 600; }
 
 .new-id { display: flex; gap: 6px; margin-top: 4px; }
+.new-id[hidden] { display: none; }
 .new-id input {
   flex: 1 1 auto; min-width: 0; padding: 7px 9px;
   border-radius: 8px; border: 1px solid var(--va-line);

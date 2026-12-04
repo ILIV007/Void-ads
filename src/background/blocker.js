@@ -153,8 +153,13 @@
 
   async function addAllow(domain) {
     const st = await getState();
-    const clean = String(domain || '').trim().toLowerCase();
-    if (!clean || st.allowlist.includes(clean)) return st.allowlist;
+    const clean = normalizeHost(domain);
+    /* A bare word, a full URL or a host with a space can never match a request, so it would sit in
+       the list doing nothing. Refuse it with the reason instead of storing it. */
+    if (!/^[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)+$/.test(clean)) {
+      throw new Error('Enter a host like example.com');
+    }
+    if (st.allowlist.includes(clean)) return st.allowlist;
     const allowlist = [...st.allowlist, clean];
     await setState({ allowlist });
     await syncAllowlist();
@@ -163,7 +168,8 @@
 
   async function removeAllow(domain) {
     const st = await getState();
-    const allowlist = st.allowlist.filter((d) => d !== domain);
+    const clean = normalizeHost(domain);
+    const allowlist = st.allowlist.filter((d) => d !== domain && d !== clean);
     await setState({ allowlist });
     await syncAllowlist();
     return allowlist;

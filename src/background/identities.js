@@ -72,14 +72,29 @@
     try { await api.action.setBadgeText({ text: '' }); } catch (_) { /* no action api */ }
   }
 
-  /* The glyph is a name from the drawn set (src/icons/ui). An old or imported
+  /* The glyph is a name from the drawn set (src/shared/glyphs.js). An old or imported
      profile without one falls back to "person" in the UI, not here. */
-  const ICONS = ['person', 'briefcase', 'shopping-bag', 'globe', 'gamepad', 'flask'];
+  const ICONS = ['person', 'briefcase', 'shopping-bag', 'globe', 'gamepad', 'flask', 'frame', 'shield'];
   const iconOr = (key) => (ICONS.includes(key) ? key : 'person');
+
+  /* Two identities called "Main" are impossible to tell apart in the popup list and in the
+     delete confirmation, so a clash gets a numeric suffix instead of a second "Main". */
+  function uniqueName(identities, wanted, excludeId) {
+    const base = String(wanted || '').trim().slice(0, 24) || 'Identity';
+    const taken = new Set(identities
+      .filter((i) => i.id !== excludeId)
+      .map((i) => String(i.name || '').trim().toLowerCase()));
+    if (!taken.has(base.toLowerCase())) return base;
+    for (let n = 2; n < 100; n++) {
+      const candidate = `${base.slice(0, 24 - String(n).length - 1)} ${n}`;
+      if (!taken.has(candidate.toLowerCase())) return candidate;
+    }
+    return base;
+  }
 
   async function createIdentity(name, colorKey, iconKey) {
     const st = await getState();
-    const clean = String(name || '').trim().slice(0, 24) || `Identity ${st.identities.length + 1}`;
+    const clean = uniqueName(st.identities, name || `Identity ${st.identities.length + 1}`);
     const color = COLORS[colorKey] ? colorKey : 'toolbar';
     const identity = {
       id: uid(), name: clean, color, colorHex: COLORS[color], icon: iconOr(iconKey),
@@ -157,7 +172,7 @@
     const st = await getState();
     const identity = st.identities.find((i) => i.id === id);
     if (!identity) return null;
-    identity.name = String(name || identity.name).trim().slice(0, 24) || identity.name;
+    identity.name = uniqueName(st.identities, String(name || identity.name).trim().slice(0, 24) || identity.name, id);
     if (identity.containerId && hasContainers) {
       try { await api.contextualIdentities.update(identity.containerId, { name: identity.name }); } catch (_) {}
     }

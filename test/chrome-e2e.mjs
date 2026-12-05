@@ -336,7 +336,14 @@ try {
         toggles: ['toggle-block','toggle-cosmetic','toggle-autoconsent','toggle-scriptlets','toggle-bridge'].filter((id) => !!document.getElementById(id)).length,
         hasUpdateForm: !!document.getElementById('update-endpoint') && !!document.getElementById('update-check'),
         hasAllowlist: !!document.getElementById('allow-chips'),
-        hasExport: !!document.getElementById('export')
+        hasExport: !!document.getElementById('export'),
+        importRules: typeof VoidBackup === 'object' && typeof VoidBackup.sanitize === 'function',
+        importApplied: (() => {
+          try {
+            const out = VoidBackup.sanitize({ allowlist: ['https://Dup.Example.com/x', 'dup.example.com', 'nope'], settings: { theme: 'hue' } });
+            return JSON.stringify(out.clean.allowlist) + '|' + out.dropped.length;
+          } catch (err) { return 'threw:' + err.message; }
+        })()
       })`,
       returnByValue: true
     })).result.value || '{}');
@@ -345,6 +352,11 @@ try {
     check('settings page owns every protection switch', settingsUi.toggles === 5, JSON.stringify(settingsUi.toggles));
     check('settings page owns updates, allowlist and data',
       settingsUi.hasUpdateForm && settingsUi.hasAllowlist && settingsUi.hasExport, JSON.stringify(settingsUi));
+    /* the import rules ship as their own script; if the tag or the order is wrong the page throws on
+       any import, and no other assertion would notice */
+    check('settings page loads the import rules', settingsUi.importRules === true, String(settingsUi.importRules));
+    check('import rules run in the real page',
+      settingsUi.importApplied === '["dup.example.com"]|3', settingsUi.importApplied || '');
     optionsPage.close();
   }
 

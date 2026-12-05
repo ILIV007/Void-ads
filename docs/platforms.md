@@ -104,7 +104,7 @@ size budget, and that each target declares the background form its engine suppor
 
 | Claim | Evidence |
 |---|---|
-| Loads, blocks and hides in Chrome 158 | `npm run test:e2e` — 59 checks over CDP, plus 30 real sites in `docs/field-report.md` |
+| Loads, blocks and hides in Chrome 158 | `npm run test:e2e` — 61 checks over CDP, plus 30 real sites in `docs/field-report.md` |
 | Cosmetic injection on heavy/rewriting pages | fixed in 0.7.1 after 5 sites failed the field run; re-run is green |
 | Survives SPA navigation, iframes, `chrome://` pages | `node test/field.mjs` conditions block |
 | Blocking survives a killed service worker | `node test/field.mjs` conditions block |

@@ -9,7 +9,7 @@ the options really wired, and how does this compare with the three blockers it w
 |---|---|---|
 | Reference snapshots | Three publicly distributed blockers cloned at a pinned commit and inventoried by their locale keys (the option surface a user actually sees) | uBO `d2f893e`, uBOL `ecd9790`, AdGuard Browser Extension `f3c825d`; 328 / 116 / 566 locale keys |
 | Structural pass | `rea analyze` over the uBO tree (JavaScript application inventory, 514 sources) | evidence `ev_ec3cdfcf6ac94654…`, provider `analyze_javascript_application` |
-| Our surface | Every message, settings key, popup control and settings section read out of the source, then exercised | `npm run test:e2e` 59 checks · `npm run test:firefox` 9 · `npm run verify` 143 · `npm test` 67 assertions · `node test/field.mjs` 30 real sites |
+| Our surface | Every message, settings key, popup control and settings section read out of the source, then exercised | `npm run test:e2e` 61 checks · `npm run test:firefox` 9 · `npm run verify` 143 · `npm test` 67 assertions · `node test/field.mjs` 30 real sites |
 | Debug pass | Every `va:*` message, every settings key and every asset checked for a caller and a consumer | grep over `src/` for unused messages, unreferenced assets, TODO/FIXME (none) |
 
 Names of the two products that inspired the design are deliberately absent from this repository. The

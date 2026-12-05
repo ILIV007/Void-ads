@@ -26,7 +26,7 @@
   "version": {
     "license": "MIT",
     "release_notes": {
-      "en-US": "First signed release. Blocking, cosmetic filtering, cookie-banner rejection, wall removal, per-identity cookie jars, per-site pause, allowlist, export/import, and filter updates. No account and no telemetry."
+      "en-US": "Blocking, cosmetic filtering, cookie-banner rejection, wall removal, per-identity cookie jars, per-site pause, allowlist, export/import and filter updates. Firefox builds are verified at runtime in 0.7.5. No account and no telemetry."
     }
   }
 }

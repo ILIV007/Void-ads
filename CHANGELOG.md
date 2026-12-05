@@ -3,6 +3,42 @@
 All notable changes are recorded here. Versions follow the release zips published under
 [Releases](https://github.com/ILIV007/Void-ads/releases).
 
+## 0.7.5 — 2026-12-04
+
+The close-out release: the Firefox build is verified at runtime, the popup and the settings page were
+audited box by box, and every count in the documentation was re-derived from the suites.
+
+### Verification
+
+- `npm run test:firefox` now runs 9 checks against a live Firefox 161: the temporary add-on installs,
+  the content script injects its cosmetic sheet, the ad container is hidden, the page still works, and
+  a request to a known ad host never reaches a recording proxy while a control host does. That proxy
+  is the oracle — Firefox refuses BiDi navigation to `moz-extension://` pages, so the add-on cannot be
+  asked directly.
+- Firefox is no longer listed as unverified for blocking or cosmetic injection.
+
+### Fixes
+
+- Popup profile row: `.id-option span` also matched the avatar, so the 24px square stretched across the
+  row. The name has its own class; the avatar is pinned.
+- Popup profile switcher: 778px of content in a 600px window meant a scrollbar inside a scrollbar. It
+  lists five profiles, offers "N more in Settings", and hides the hero, the stopped hosts and the
+  picker button while open: 581px, no scroll.
+- Allowlist: a bare word, a URL or a host with a space used to be stored verbatim, so a chip appeared
+  and matched nothing. Entries are normalised, validated and refused with a reason under the field;
+  long hosts truncate inside the chip.
+- Identity names are unique on create and rename; the "frame" glyph was missing from the background
+  allowlist and silently fell back to "person".
+- Settings at 380px: the masthead wraps instead of one word per row, the Mode column drops, and the
+  actions stop being clipped.
+- Settings → Identities: the icon picker was a text combobox, the name wrapped under it, and the
+  active chip sat flush against Delete.
+
+### Tests
+
+- 58 smoke assertions, 59 Chrome checks, 9 Firefox checks, 143 artifact checks.
+- CI runs the Firefox suite too; it skips (does not pass) where a headless Firefox cannot start.
+
 ## 0.7.4 — 2026-12-04
 
 First Mozilla-signed build. Same code as 0.7.3; this release exists so the add-on has a

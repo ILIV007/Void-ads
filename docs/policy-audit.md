@@ -64,7 +64,8 @@ end as **take to a lawyer**, not decided here.
 
 ```bash
 npm run build && npm run verify      # artifacts match the manifests
-npm test && npm run test:e2e         # 51 assertions, then 49 checks in real Chrome
+npm test && npm run test:e2e && npm run test:firefox
+                                     # 58 assertions, 59 checks in Chrome, 9 in Firefox
 npm run test:field                   # what real sites actually see
 node --test test/                    # nothing else is generated in dist/
 ```

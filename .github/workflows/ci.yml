@@ -30,6 +30,10 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: npm run test:e2e
+      - name: end-to-end in real Firefox
+        env:
+          FIREFOX_PATH: /usr/bin/firefox
+        run: npm run test:firefox
       - run: npm run package
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

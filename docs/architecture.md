@@ -41,7 +41,8 @@ src/
   options/                  identity manager, allowlist, updates, export/import, theme
 test/
   smoke.mjs                 51 assertions, mocked API, no browser
-  chrome-e2e.mjs            45 checks against real Chrome via CDP
+  chrome-e2e.mjs            59 checks against real Chrome via CDP
+  firefox.mjs               9 checks against real Firefox via WebDriver BiDi
 ```
 
 ## Blocking
@@ -154,7 +155,8 @@ identity model non-destructive.
 ```bash
 npm run build     # filters, then all eight dist targets
 npm test          # 51 assertions, no browser
-npm run test:e2e  # 45 checks, real Chrome 158 via CDP
+npm run test:e2e  # 59 checks, real Chrome 158 via CDP
+npm run test:firefox  # 9 checks, real Firefox 161 via WebDriver BiDi
 npm run verify    # artifact checks: schema, parity, permissions, size
 npm run release   # build + all eight release zips
 ```

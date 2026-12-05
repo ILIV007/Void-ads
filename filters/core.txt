@@ -195,3 +195,84 @@
 news.example.com##.newsletter-ad
 news.example.com,portal.example.com##.sponsored-card
 forum.example.org###ad-banner-top
+
+! ---------- analytics, telemetry and error tracking ----------
+! Not ads, but the same surveillance shape, and the category a hosts list of adware
+! domains misses: measured against a reference blocker on a test page, these were the
+! requests it stopped and this list did not.
+||sentry.io^
+||sentry-cdn.com^
+||hotjar.com^
+||hotjar.io^
+||segment.com^
+||segment.io^
+||api.segment.io^
+||mixpanel.com^
+||api.mixpanel.com^
+||amplitude.com^
+||api.amplitude.com^
+||fullstory.com^
+||smartlook.com^
+||clarity.ms^
+||newrelic.com^
+||js-agent.newrelic.com^
+||nr-data.net^
+||bam.nr-data.net^
+||datadoghq-browser-agent.com^
+||bugsnag.com^
+||notify.bugsnag.com^
+||rollbar.com^
+||api.rollbar.com^
+||logrocket.com^
+||logrocket.io^
+||lr-ingest.io^
+||heapanalytics.com^
+||cdn.heapanalytics.com^
+||mc.yandex.ru^
+||an.yandex.ru^
+||ads.yandex.ru^
+||adfox.ru^
+||top-fwz1.mail.ru^
+||ad.mail.ru^
+||analytics.tiktok.com^
+||analytics.twitter.com^
+||static.ads-twitter.com^
+||ads.linkedin.com^
+||px.ads.linkedin.com^
+||scorecardresearch.com^
+||quantserve.com^
+||quantcount.com^
+||chartbeat.com^
+||chartbeat.net^
+
+! ---------- ad exchanges and video ad stacks ----------
+||rubiconproject.com^
+||pubmatic.com^
+||openx.net^
+||casalemedia.com^
+||33across.com^
+||sharethrough.com^
+||triplelift.com^
+||smartadserver.com^
+||adform.net^
+||teads.tv^
+||spotxchange.com^
+||spotx.tv^
+||freewheel.tv^
+||moatads.com^
+||adsafeprotected.com^
+||doubleverify.com^
+||imasdk.googleapis.com^
+||taboola.com^
+||trc.taboola.com^
+||cdn.taboola.com^
+||outbrain.com^
+||widget.outbrain.com^
+||log.outbrain.com^
+
+! Consent platforms whose banner the autoconsole path handles; blocking the loader is
+! cheaper than dismissing what it renders.
+||cdn.cookielaw.org^
+||consent.trustarc.com^
+||consentcdn.cookiebot.com^
+||quantcast.mgr.consensu.org^

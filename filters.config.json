@@ -7,6 +7,16 @@
       "type": "file",
       "path": "filters/core.txt",
       "required": true
+    },
+    {
+      "id": "hosts",
+      "type": "url",
+      "url": "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts",
+      "format": "hosts",
+      "maxHosts": 28000,
+      "required": false,
+      "license": "MIT (StevenBlack/hosts)",
+      "note": "Optional: a network error leaves the hand-written core list in place and the build still passes. The compiled ruleset is a derived work of that list and carries its notice in filters/NOTICE.md."
     }
   ],
   "outputs": {

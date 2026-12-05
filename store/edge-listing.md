@@ -31,7 +31,7 @@ identities in separate cookie jars — in one extension, with no account.
 
 WHAT IT DOES
 
-• Network blocking. 112 rules compile at build time into declarativeNetRequest, so the browser filters
+• Network blocking. 28,183 rules compile at build time into declarativeNetRequest, so the browser filters
   before a request leaves the machine. Nothing is parsed or evaluated at runtime.
 • Cosmetic filtering. 66 selectors, injected at document_start, so placeholders do not flash before
   they disappear. Works through SPA navigation and inside iframes.

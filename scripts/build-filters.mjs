@@ -13,6 +13,28 @@ const config = JSON.parse(fs.readFileSync(path.join(root, 'filters.config.json')
 
 const sha256 = (data) => crypto.createHash('sha256').update(data).digest('hex');
 
+/* Hosts-format lists (`0.0.0.0 domain`) are not filter syntax, but they are the largest
+   permissively licensed source of blockable domains. Each usable host becomes one `||domain^` rule;
+   the cap keeps the compiled ruleset inside Chrome's per-ruleset limit. */
+function hostsToRules(text, source) {
+  const limit = source.maxHosts || 25000;
+  const seen = new Set();
+  const out = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const parts = line.split(/\s+/);
+    if (parts.length < 2) continue;
+    const host = parts[1].toLowerCase().replace(/\.$/, '');
+    if (!/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/.test(host)) continue;
+    if (seen.has(host)) continue;
+    seen.add(host);
+    out.push(`||${host}^`);
+    if (out.length >= limit) break;
+  }
+  return out.join('\n');
+}
+
 async function readSource(source) {
   let text;
   if (source.type === 'url') {
@@ -27,6 +49,7 @@ async function readSource(source) {
   if (source.sha256 && sha256(text) !== source.sha256) {
     throw new Error(`${source.id}: checksum mismatch, expected ${source.sha256}`);
   }
+  if (source.format === 'hosts') text = hostsToRules(text, source);
   return text;
 }
 

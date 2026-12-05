@@ -3,6 +3,48 @@
 All notable changes are recorded here. Versions follow the release zips published under
 [Releases](https://github.com/ILIV007/Void-ads/releases).
 
+## 0.8.0 — 2026-12-05
+
+The filter list was the product's weakest part and nobody had measured it. Measured now, against a
+reference MV3 blocker on two public test pages, and fixed.
+
+### What the measurement showed
+
+| Page | no blocker | this build, before | reference blocker |
+| --- | --- | --- | --- |
+| `adblock-tester.com` | 0 blocked | 10 | 22 |
+| `canyoublockit.com/extreme-test` | 0 blocked | 1 | 9 |
+
+Not a cosmetic difference: 112 hand-written rules cover the demo sites and almost nothing else, which
+is exactly how a working extension feels dead.
+
+### What changed
+
+- **28,183 rules instead of 112.** A hosts-format domain list (MIT, StevenBlack/hosts) is fetched at
+  build time and compiled into `||domain^` rules, capped below the per-ruleset limit. The build
+  records every source with its byte count and SHA-256 in `rules/build-info.json`; a network failure
+  skips the optional source with a warning instead of failing or shipping a partial list silently.
+  Attribution is in `filters/NOTICE.md`.
+- **The measured gap closed by category.** The reference stopped `sentry`, `sentry-cdn`, `hotjar` and
+  `yandex-metrika` on that page; domain lists of adware miss analytics and error tracking, so those
+  families are now in `filters/core.txt` by name, next to exchanges, video ad stacks and the consent
+  loaders.
+- Same run after the change: 15 blocked on `adblock-tester.com` (from 10) and 4 on `extreme-test`
+  (from 1). Still behind the reference on those two pages; the remaining difference is path-level and
+  third-party rules, which a domain list cannot express.
+
+### A dead install now says so
+
+Chrome ignores `background.scripts`, Firefox ignores `background.service_worker`, so installing the
+wrong package produces an extension with no background at all: the popup opens, every control is
+inert, and the only feedback was a three-second status line. The popup now detects that the
+background never answered, hides the controls that cannot work, and names the package to install.
+
+### Budgets
+
+- The installed-size budget moved from 512 KB to 4 MB, because the ruleset is now 2.8 MB, and a
+  separate 200 KB budget was added for code so a filter update cannot hide code growth.
+
 ## 0.7.7 — 2026-12-05
 
 The import path was the last thing that could only be tested by hand. It now has its own module and

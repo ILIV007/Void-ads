@@ -24,7 +24,7 @@ end as **take to a lawyer**, not decided here.
 | 10 | Children / age gate | doesn't apply | no accounts, no data collection; stated in privacy §8 |
 | 11 | Refunds | doesn't apply | nothing is sold (terms §2) |
 | 12 | Prices, trials, subscriptions, dark patterns | doesn't apply | no checkout, no trial, no account, no pre-ticked boxes |
-| 13 | Marketing claims are backed by evidence | **fixed this pass** | README said 141 KB / 84 KB JS / 45 e2e checks; actual 143 KB / 85 KB / 49. Corrected. Site stat strip uses the real counts (112 network rules, 66 selectors) |
+| 13 | Marketing claims are backed by evidence | **fixed this pass** | README said 141 KB / 84 KB JS / 45 e2e checks; actual 143 KB / 85 KB / 49. Corrected. Site stat strip uses the real counts (28,183 compiled rules, 66 selectors) |
 | 14 | No fake reviews, ratings or user counts | done | none anywhere on the site or README |
 | 15 | Operator identity and contact route | done | individual author, MIT, GitHub issues as the only channel; stated in privacy §12 and terms |
 | 16 | Asset licensing recorded | done | icons and screenshots produced for this project; system font stack, no webfonts; `@adguard/agtree` is a build-time MIT dependency, disclosed in terms §7 and `docs/ecosystem.md` |

@@ -40,8 +40,15 @@
   </header>
 
   <main>
+    <!-- Shown only when the background never answers: the wrong package for this browser is the
+         usual cause, and a silent empty popup is indistinguishable from a broken extension. -->
+    <section class="dead" id="dead" hidden role="alert">
+      <strong>The background did not start.</strong>
+      <span>This package is built for another browser. Reinstall with the zip for this one: <code>void-ads-chrome.zip</code> in Chrome, Edge, Brave, Opera or Vivaldi, <code>void-ads-firefox.zip</code> in Firefox, or <code>void-ads-universal.zip</code> if you are unsure.</span>
+      <button type="button" class="link" id="dead-options">Open settings</button>
+    </section>
     <!-- A. one number, one ring -->
-    <section class="hero">
+    <section class="hero" id="hero">
       <div class="ring">
         <svg viewBox="0 0 120 120" aria-hidden="true">
           <circle class="track" cx="60" cy="60" r="52"></circle>
@@ -86,7 +93,7 @@
     </section>
 
     <!-- D. who you are -->
-    <section class="identity">
+    <section class="identity" id="id-picker">
       <div class="section-label">
         <span id="id-label">Identity</span>
         <button type="button" id="expand" class="link" aria-expanded="false" aria-controls="id-list">Switch</button>

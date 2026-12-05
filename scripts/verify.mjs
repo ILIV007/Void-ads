@@ -94,8 +94,12 @@ for (const target of targets) {
   const bytes = files.reduce((sum, f) => sum + fs.statSync(f.p).size, 0);
   const jsBytes = files.filter((f) => f.r.endsWith('.js'))
     .reduce((sum, f) => sum + fs.statSync(f.p).size, 0);
-  ok(`${target}: stays under 512 KB installed`, bytes < 512 * 1024,
+  ok(`${target}: stays under 4 MB installed`, bytes < 4 * 1024 * 1024,
     `${(bytes / 1024).toFixed(0)} KB, ${files.length} files, ${(jsBytes / 1024).toFixed(0)} KB JS`);
+  /* The ruleset is allowed to be large; code is not. Separate budgets so a filter update cannot hide
+     code growth, which is the thing that would actually be suspicious. */
+  ok(`${target}: code stays under 200 KB`, jsBytes < 200 * 1024,
+    `${(jsBytes / 1024).toFixed(0)} KB JS`);
   ok(`${target}: no runtime filter engine`,
     !files.some((f) => /adblocker|agtree|dnr-converter|filter-compiler/.test(f.r)));
   /* Match real imports only: the docs and comments are allowed to name the parser. */

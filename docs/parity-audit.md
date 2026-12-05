@@ -22,7 +22,7 @@ Status is about **our** build, not about ambition.
 
 | Capability | Void Ads | uBO | uBOL | AdGuard |
 |---|---|---|---|---|
-| Network blocking via declarative rules | yes — 112 compiled rules, one ruleset | yes | yes | yes |
+| Network blocking via declarative rules | yes — 28,183 compiled rules, one ruleset | yes | yes | yes |
 | Cosmetic hiding | yes — 66 generic + 3 per-domain | yes | yes | yes |
 | Element picker / zapper | yes — picker + context menu + per-host list (cap 200) | yes | yes | yes |
 | Cookie-consent rejection | yes — curated list, once per host | partial | partial | yes |

@@ -1,36 +1,41 @@
 {
   "generator": "void-ads-build-filters/2",
   "parser": "@adguard/agtree (MIT)",
-  "generatedAt": "2026-12-05T05:54:00.685Z",
+  "generatedAt": "2026-12-05T08:28:45.704Z",
   "sources": [
     {
       "id": "core",
-      "bytes": 4128,
-      "sha256": "5e3a3109e6cf891ee12a6ba8ff47eb34a012b67e9c5b93affd47cf4cd6b554ec"
+      "bytes": 5919,
+      "sha256": "0f9c81727cb157997d60304d20a79cd984af369ed7b7ef4f8dd3f256b2adf279"
+    },
+    {
+      "id": "hosts",
+      "bytes": 642121,
+      "sha256": "ea8c88eeba1a7ce1484b6268a5c1d4a67c9429be6c6d6f3cb8a9305df6cc6f6a"
     }
   ],
   "counts": {
-    "ruleLines": 184,
-    "networkRules": 112,
+    "ruleLines": 28255,
+    "networkRules": 28183,
     "cosmeticRules": 69,
     "unparsed": 0,
-    "emittedRules": 112,
+    "emittedRules": 28183,
     "skippedRules": 0,
     "genericSelectors": 66,
     "domainEntries": 3
   },
   "compilerStats": {
-    "total": 112,
-    "emitted": 112,
+    "total": 28183,
+    "emitted": 28183,
     "allow": 2,
-    "block": 110,
+    "block": 28181,
     "regex": 1,
     "skipped": 0,
     "truncated": false
   },
   "skipReasons": {},
   "sha256": {
-    "rules": "f83290830572feb9c3a98755d7f54d764cd582ce097b20c8d2d856d573df5bd1",
+    "rules": "b7429f1491a74ddd78f420a938518ed9e41c676d911a09c294cb27ef61ad141f",
     "cosmetics": "8b41b773438c8dfb11c007b97aed5b39853213b07565e406f1f8ce2838c618e4"
   }
 }

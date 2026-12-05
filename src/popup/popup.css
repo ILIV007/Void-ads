@@ -31,6 +31,18 @@ body { width: 360px; background: var(--va-frame); }
 #theme[data-mode="system"] .i-auto { display: block; }
 .icon svg { width: 15px; height: 15px; }
 
+
+/* ---------- dead background ---------- */
+.dead {
+  display: grid; gap: 8px; margin: 0 14px 14px; padding: 12px 13px;
+  border: 1px solid var(--va-line); border-radius: 10px; background: var(--va-card);
+  font-size: 11.5px; line-height: 1.45; color: var(--va-ink);
+}
+.dead strong { font-size: 12px; font-weight: 600; }
+.dead span { color: var(--va-muted); }
+.dead code { font-family: var(--va-mono); font-size: 10.5px; color: var(--va-ink); }
+.dead .link { justify-self: start; }
+
 /* ---------- hero ---------- */
 .hero { display: flex; align-items: center; gap: 14px; padding: 16px 14px 14px; }
 .ring { position: relative; flex: 0 0 auto; width: 84px; height: 84px; }

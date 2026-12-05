@@ -50,7 +50,7 @@ test/
 
 | Layer | Mechanism |
 |---|---|
-| Network | `declarativeNetRequest` static ruleset — 112 rules compiled from adblock syntax |
+| Network | `declarativeNetRequest` static ruleset — 28,183 rules compiled from adblock syntax |
 | Cosmetic | 66 generic + 3 per-domain CSS selectors injected at `document_start` |
 | Allowlist | Two dynamic `allow` rules per site: its own requests, and requests it starts |
 | Temporary pause | The same allow rules, with a timestamp; pruned without an alarm |

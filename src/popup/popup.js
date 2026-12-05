@@ -348,7 +348,16 @@
     try {
       await load();
     } catch (error) {
+      /* Nothing in the popup works without the background: no state, no counts, no switches. Say
+         what happened and what to do, instead of a three-second flash over an empty shell. */
+      $('dead').hidden = false;
+      for (const id of ['hero', 'stopped', 'pause-card', 'id-picker', 'protection-row']) {
+        const node = $(id);
+        if (node) node.hidden = true;
+      }
+      $('dead-options').addEventListener('click', () => api.runtime.openOptionsPage());
       flash(String(error.message || error));
+      return;
     }
 
     $('open-options').addEventListener('click', () => api.runtime.openOptionsPage());

@@ -63,10 +63,10 @@ throwaway Firefox profile with the add-on loaded and hot reload.
 npm install        # one dev dependency: the build-time filter parser
 npm run build      # compile filters, then emit all eight dist targets
 npm run verify     # assert the built artifacts
-npm test           # 51 assertions, no browser
-npm run test:e2e   # 51 checks, real Chrome over CDP
+npm test           # 58 assertions, no browser
+npm run test:e2e   # 59 checks, real Chrome over CDP
 npm run test:field # 30 real sites + edge conditions, writes docs/field-report.md
-npm run test:firefox # Firefox accepts and enables the build
+npm run test:firefox # 9 checks, real Firefox: install, cosmetics, blocking via a proxy
 npm run release    # build + zips + SHA256SUMS.txt
 ```
 

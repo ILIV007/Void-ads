@@ -98,7 +98,7 @@
 
       <h3>Firefox — signed file, permanent today</h3>
       <p>
-        <span class="mono">void-ads-0.7.3-signed.xpi</span> from the release page carries a Mozilla signature,
+        <span class="mono">void-ads-signed.xpi</span> from the release page carries a Mozilla signature,
         so Firefox Release accepts it permanently. It is the newest signed file available: 0.7.4 is in review,
         and everything since is interface work, not blocking behaviour.
       </p>
@@ -567,6 +567,12 @@ docs/                 this site, feature parity, reverse-engineering findings</p
               <td>The real thing: loads the built extension into Chrome over CDP, then verifies boot,
                   ruleset activation, actual network blocking, cosmetic injection, the picker, consent
                   rejection, wall removal, per-tab counts, identity switching, and every popup zone.</td>
+            </tr>
+            <tr>
+              <td><span class="mono">npm run test:firefox</span></td>
+              <td>Firefox 161 over WebDriver BiDi: temporary install, the cosmetic sheet the content script
+                  injects, the ad container it hides, the page still working, and a recording proxy that sees
+                  the control host but never the ad hosts.</td>
             </tr>
             <tr>
               <td><span class="mono">npm run verify</span></td>

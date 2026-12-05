@@ -102,7 +102,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 
-for (const file of ['src/shared/api.js', 'src/shared/messages.js', 'src/shared/updates.js', 'src/background/identities.js', 'src/background/blocker.js', 'src/background/tracker.js', 'src/background/updater.js']) {
+for (const file of ['src/shared/api.js', 'src/shared/backup.js', 'src/shared/messages.js', 'src/shared/updates.js', 'src/background/identities.js', 'src/background/blocker.js', 'src/background/tracker.js', 'src/background/updater.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), sandbox, { filename: file });
 }
 
@@ -116,7 +116,7 @@ const run = async (label, fn) => {
   try { return await fn(); } catch (err) { console.log(`ERROR ${label}: ${err.message}`); process.exitCode = 1; return null; }
 };
 
-const { VoidApi, VoidIdentity, VoidBlocker, VoidTracker, VoidMsg, VoidUpdater } = sandbox;
+const { VoidApi, VoidIdentity, VoidBlocker, VoidTracker, VoidMsg, VoidUpdater, VoidBackup } = sandbox;
 
 assert('new feature defaults are on',
   VoidApi.DEFAULTS.settings.autoconsent === true && VoidApi.DEFAULTS.settings.scriptlets === true);
@@ -342,5 +342,42 @@ if (fs.existsSync(artifactPath)) {
 } else {
   assert('remote artifact exists (npm run build:remote)', false);
 }
+
+/* ---------- backup import ---------- */
+/* The import path is the one place a file the extension did not write reaches storage. These run the
+   same function the options page calls, so a regression is caught without a browser. */
+const good = await run('import clean', () => VoidBackup.sanitize({
+  identities: [{ id: 'a', name: 'Work' }],
+  activeIdentityId: 'a',
+  allowlist: ['https://News.Example.com/path', 'news.example.com', 'bare'],
+  settings: { blockAds: false, theme: 'light', scriptlets: 'yes', bogus: 1 }
+}));
+assert('import normalises and dedupes the allowlist',
+  good && JSON.stringify(good.clean.allowlist) === JSON.stringify(['news.example.com']),
+  good && JSON.stringify(good.clean.allowlist));
+assert('import reports the entry it could not use',
+  good && good.dropped.some((d) => /1 unmatched allowlist entry/.test(d)), good && good.dropped.join('|'));
+assert('import keeps only known settings with the right type',
+  good && good.clean.settings.blockAds === false && good.clean.settings.theme === 'light'
+  && !('scriptlets' in good.clean.settings) && !('bogus' in good.clean.settings),
+  good && JSON.stringify(good.clean.settings));
+assert('import names the bad settings fields it dropped',
+  good && good.dropped.includes('settings.scriptlets'), good && good.dropped.join('|'));
+
+const dangling = await run('import dangling active id', () => VoidBackup.sanitize({
+  identities: [{ id: 'a', name: 'Work' }], activeIdentityId: 'gone'
+}));
+assert('import drops an active id that is not in the file',
+  dangling && !('activeIdentityId' in dangling.clean) && dangling.dropped.some((d) => /not in the file/.test(d)),
+  dangling && dangling.dropped.join('|'));
+
+let junk = null;
+try { junk = VoidBackup.sanitize({ version: 1 }); } catch (err) { junk = { thrown: err.message }; }
+assert('import refuses a file with nothing usable', !!(junk && junk.thrown), junk && JSON.stringify(junk));
+
+let notObject = null;
+try { notObject = VoidBackup.sanitize([1, 2, 3]); } catch (err) { notObject = { thrown: err.message }; }
+assert('import refuses a file that is not an object',
+  !!(notObject && /not a Void Ads backup/.test(notObject.thrown)), JSON.stringify(notObject));
 
 console.log(process.exitCode ? '\nSMOKE: FAILED' : '\nSMOKE: OK');

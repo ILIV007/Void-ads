@@ -99,7 +99,7 @@ allowlist behaviour.
 
 | Command | What it proves | Needs |
 |---|---|---|
-| `npm test` | 51 assertions on the pure logic | node only |
+| `npm test` | 67 assertions on the pure logic | node only |
 | `npm run verify` | the built artifacts are correct (143 checks) | a build |
 | `npm run test:e2e` | 59 checks in real Chrome over CDP | Chrome |
 | `npm run test:firefox` | 9 checks in real Firefox over WebDriver BiDi | Firefox |

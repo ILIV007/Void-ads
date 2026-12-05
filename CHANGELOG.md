@@ -3,6 +3,31 @@
 All notable changes are recorded here. Versions follow the release zips published under
 [Releases](https://github.com/ILIV007/Void-ads/releases).
 
+## 0.7.7 — 2026-12-05
+
+The import path was the last thing that could only be tested by hand. It now has its own module and
+eleven assertions, and the validation it gained is real.
+
+### Fixes
+
+- **Import accepted any settings object.** A backup containing `{"settings":{"scriptlets":"yes"}}`
+  stored a string where a boolean belongs; a string is truthy forever, so the switch could not be
+  turned off. Only known keys with the right type are kept now, an unknown `theme` is dropped instead
+  of leaving the page on its default with no button selected, and every dropped field is named.
+- **A duplicate allowlist entry was reported as "unmatched".** Two different problems — an entry that
+  can never match, and an entry that collapses onto another — are counted apart now, because the
+  message is shown to the user.
+
+### Structure
+
+- `src/shared/backup.js`: the import rules, out of the options page and into a pure function that
+  Node can run. The page keeps the file reading and the note; it no longer keeps the rules.
+
+### Tests
+
+- 67 smoke assertions (11 new for import): normalisation, dedupe, the two drop counts, type-checked
+  settings, a dangling `activeIdentityId`, and both refusals.
+
 ## 0.7.6 — 2026-12-05
 
 Three defects found by reading the code rather than by a failing test. All three are silent: they

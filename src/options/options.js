@@ -412,47 +412,12 @@
       if (!file) return;
       try {
         const parsed = JSON.parse(await file.text());
-        /* A backup is user-supplied input, so every key is type-checked before it
-           reaches storage: a string where a list belongs used to break the popup
-           on the next boot, with no error to explain why. */
-        const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-        const isIdentity = (v) => isObject(v) && typeof v.id === 'string' && typeof v.name === 'string';
-        const clean = {};
-        const skipped = [];
-        const keep = (key, ok, value) => { if (ok) clean[key] = value; else skipped.push(key); };
-
-        if (Array.isArray(parsed.identities) && parsed.identities.every(isIdentity)) {
-          keep('identities', parsed.identities.length > 0, parsed.identities);
-        } else if ('identities' in parsed) skipped.push('identities');
-        if (typeof parsed.activeIdentityId === 'string') keep('activeIdentityId', true, parsed.activeIdentityId);
-        if (Array.isArray(parsed.allowlist) && parsed.allowlist.every((h) => typeof h === 'string')) {
-          /* Same rule as blocker.addAllow (src/background/blocker.js, the regex next to the
-             "Enter a host" throw), applied here because an imported backup skips that path:
-             a bare word or a URL in the file would land in the list and match nothing. */
-          const hosts = [...new Set(parsed.allowlist.map((h) => String(h).trim().toLowerCase()
-            .replace(/^\*\./, '').replace(/^\./, '').replace(/^https?:\/\//, '')
-            .split('/')[0]))].filter((h) => /^[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)+$/.test(h));
-          if (hosts.length !== parsed.allowlist.length) skipped.push(`${parsed.allowlist.length - hosts.length} unmatched allowlist entries`);
-          keep('allowlist', true, hosts);
-        } else if ('allowlist' in parsed) skipped.push('allowlist');
-        if (isObject(parsed.settings)) keep('settings', true, parsed.settings);
-        else if ('settings' in parsed) skipped.push('settings');
-        for (const key of ['scratch', 'hidden', 'consentedHosts', 'updates']) {
-          if (isObject(parsed[key])) clean[key] = parsed[key];
-          else if (key in parsed) skipped.push(key);
-        }
-
-        if (!Object.keys(clean).length) throw new Error('nothing recognisable in this file');
-        /* An activeIdentityId that is not among the imported identities would leave the popup with
-           nothing selected, so it is dropped rather than trusted. */
-        if (clean.activeIdentityId && clean.identities
-          && !clean.identities.some((i) => i.id === clean.activeIdentityId)) {
-          delete clean.activeIdentityId;
-          skipped.push('activeIdentityId (not in the file)');
-        }
+        /* A backup is user-supplied input. The rules live in shared/backup.js so they can be tested
+           without a browser; this handler only reads the result and writes it. */
+        const { clean, dropped } = VoidBackup.sanitize(parsed);
         await api.storage.local.set(clean);
-        note(skipped.length
-          ? `Imported. Skipped ${skipped.join(', ')} (wrong type). Reload the page for cosmetic changes.`
+        note(dropped.length
+          ? `Imported. Skipped ${dropped.join(', ')}. Reload the page for cosmetic changes.`
           : 'Imported. Reload the page for cosmetic changes.');
         await load();
       } catch (error) {

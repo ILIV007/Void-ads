@@ -229,6 +229,13 @@ await run('session pause', () => VoidBlocker.pauseFor('session.example.com', 0))
 const keptSession = await run('prune session', () => VoidBlocker.prunePauses());
 assert('session pause survives pruning', keptSession['session.example.com'] === 0, JSON.stringify(keptSession));
 
+/* regression: `host in pauses` walks the prototype chain, so a host literally named
+   "constructor" or "toString" read as paused and the icon claimed blocking was off. */
+const protoPause = await run('prototype pause', () => VoidBlocker.resume('constructor'));
+assert('a prototype key is not a pause', !Object.hasOwn(protoPause, 'constructor'), JSON.stringify(protoPause));
+const protoAfter = await run('prototype resume', () => VoidBlocker.prunePauses());
+assert('resuming a prototype key writes nothing', !Object.hasOwn(protoAfter, 'constructor'), JSON.stringify(protoAfter));
+
 /* regression: the wrong cookies.remove signature (url, detail) made the clear step a
    silent no-op, which leaked identity A's cookies into identity B. */
 assert('cookies.remove received an object', canary.removes.length > 0 && canary.removes.every((r) => r && typeof r === 'object' && r.url), `${canary.removes.length} calls`);

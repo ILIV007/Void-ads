@@ -3,6 +3,31 @@
 All notable changes are recorded here. Versions follow the release zips published under
 [Releases](https://github.com/ILIV007/Void-ads/releases).
 
+## 0.7.6 — 2026-12-05
+
+Three defects found by reading the code rather than by a failing test. All three are silent: they
+make the interface lie instead of throwing.
+
+### Fixes
+
+- **A site called `constructor` read as paused.** The blocked-state check used `host in pauses` and
+  `host in pauses` walks the prototype chain, so a host matching any `Object` key (`constructor`,
+  `toString`, `valueOf`) was treated as an active pause. Such a host does not resolve, so this was
+  not reachable from a page — but it is the wrong predicate, and `Object.hasOwn` is the right one.
+- **A malformed pause duration became a session-long pause.** The router coerced with
+  `Number(minutes) || 0`, and `0` means "until the browser restarts". A one-tap fifteen-minute pause
+  with a garbled value would therefore have disabled blocking for the rest of the session. The
+  router now refuses a non-finite or negative value and says so.
+- **Import trusted the file's allowlist.** `addAllow` normalises and validates, the import path
+  wrote the array verbatim, so a backup containing a URL or a bare word produced chips that matched
+  nothing. Import applies the same rule, dedupes, and reports how many entries it dropped; an
+  `activeIdentityId` that is not in the imported identities is dropped too instead of leaving the
+  popup with nothing selected.
+
+### Tests
+
+- Two smoke assertions for the prototype-chain case (60 assertions now).
+
 ## 0.7.5 — 2026-12-04
 
 The close-out release: the Firefox build is verified at runtime, the popup and the settings page were

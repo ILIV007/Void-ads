@@ -69,7 +69,11 @@
       return list;
     },
     [M.PAUSE]: async ({ host, minutes }) => {
-      const pauses = await B.pauseFor(host, Number(minutes) || 0);
+      /* A malformed duration used to fall through to 0, which means "until the browser restarts" —
+         a one-tap fifteen-minute pause became a silent session-long one. Refuse it instead. */
+      const mins = Number(minutes ?? 0);
+      if (!Number.isFinite(mins) || mins < 0) throw new Error('minutes must be a non-negative number');
+      const pauses = await B.pauseFor(host, mins);
       await B.syncRuleset();
       return { pauses };
     },

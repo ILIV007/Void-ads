@@ -426,7 +426,14 @@
         } else if ('identities' in parsed) skipped.push('identities');
         if (typeof parsed.activeIdentityId === 'string') keep('activeIdentityId', true, parsed.activeIdentityId);
         if (Array.isArray(parsed.allowlist) && parsed.allowlist.every((h) => typeof h === 'string')) {
-          keep('allowlist', true, parsed.allowlist);
+          /* Same rule as blocker.addAllow (src/background/blocker.js, the regex next to the
+             "Enter a host" throw), applied here because an imported backup skips that path:
+             a bare word or a URL in the file would land in the list and match nothing. */
+          const hosts = [...new Set(parsed.allowlist.map((h) => String(h).trim().toLowerCase()
+            .replace(/^\*\./, '').replace(/^\./, '').replace(/^https?:\/\//, '')
+            .split('/')[0]))].filter((h) => /^[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)+$/.test(h));
+          if (hosts.length !== parsed.allowlist.length) skipped.push(`${parsed.allowlist.length - hosts.length} unmatched allowlist entries`);
+          keep('allowlist', true, hosts);
         } else if ('allowlist' in parsed) skipped.push('allowlist');
         if (isObject(parsed.settings)) keep('settings', true, parsed.settings);
         else if ('settings' in parsed) skipped.push('settings');
@@ -436,6 +443,13 @@
         }
 
         if (!Object.keys(clean).length) throw new Error('nothing recognisable in this file');
+        /* An activeIdentityId that is not among the imported identities would leave the popup with
+           nothing selected, so it is dropped rather than trusted. */
+        if (clean.activeIdentityId && clean.identities
+          && !clean.identities.some((i) => i.id === clean.activeIdentityId)) {
+          delete clean.activeIdentityId;
+          skipped.push('activeIdentityId (not in the file)');
+        }
         await api.storage.local.set(clean);
         note(skipped.length
           ? `Imported. Skipped ${skipped.join(', ')} (wrong type). Reload the page for cosmetic changes.`

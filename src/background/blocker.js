@@ -47,7 +47,7 @@
       try { tab = await api.tabs.get(tabId); } catch (_) { tab = null; }
       const host = tab && tab.url ? hostOf(tab.url) : '';
       const pauses = await prunePauses();
-      const allowed = !!host && (st.allowlist.includes(host) || host in pauses);
+      const allowed = !!host && (st.allowlist.includes(host) || Object.hasOwn(pauses, host));
       const active = !!st.settings.blockAds && !allowed;
       await api.action.setIcon({ path: iconSet(active), tabId });
     } catch (_) { /* tab closed mid-flight */ }
@@ -99,7 +99,7 @@
   async function resume(host) {
     const clean = normalizeHost(host);
     const pauses = await prunePauses();
-    if (clean && clean in pauses) {
+    if (clean && Object.hasOwn(pauses, clean)) {
       delete pauses[clean];
       await api.storage.local.set({ [PAUSE_KEY]: pauses });
       await syncAllowlist();

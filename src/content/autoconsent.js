@@ -49,7 +49,7 @@
       hosts = stored.consentedHosts || {};
     } catch (_) { return; }
     const host = location.hostname;
-    if (!host || hosts[host]) return;
+    if (!host || Object.hasOwn(hosts, host)) return;
 
     const button = findRejectButton();
     if (!button) return;

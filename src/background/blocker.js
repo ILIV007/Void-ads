@@ -5,7 +5,7 @@
 (function () {
   const { api, getState, setState } = globalThis.VoidApi;
   const RULESET = 'void-ads';
-  const ALLOW_IDS = { base: 10000, max: 10400 };
+  const ALLOW_IDS = { base: 10000, max: 30000 };
 
   /* Two icon sets: the active mark, and a drained one with the slash removed.
      The toolbar therefore answers "is this page protected?" without a badge. */

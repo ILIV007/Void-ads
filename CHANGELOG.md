@@ -3,6 +3,25 @@
 All notable changes are recorded here. Versions follow the release zips published under
 [Releases](https://github.com/ILIV007/Void-ads/releases).
 
+## 0.8.1 — 2026-12-05
+
+Fixes found by an independent audit and the head-to-head comparison, not by a failing test.
+
+### Fixes
+
+- **autoconsent checked the prototype chain.** `hosts[host]` returned true for a host named
+  `constructor` or `toString`, so the banner was treated as already dismissed. `Object.hasOwn` now.
+- **Pause and allowlist were capped at 200 hosts.** The dynamic rule range was `10000–10400` with two
+  slots per host, so a 201st entry was stored and shown as a chip with no rule behind it. The range
+  is now `10000–30000`.
+- **Scriptlets gave up after 1.5 s.** The flag arrived whenever `getState()` resolved, which on a cold
+  worker could be longer. They now also watch the attribute and wait up to 8 s.
+
+### Build
+
+- `_metadata/` is no longer counted in the size budget (it is Chrome's own, stripped by package.mjs).
+- The installed-size budget is 8 MB with a separate 200 KB code budget.
+
 ## 0.8.0 — 2026-12-05
 
 The filter list was the product's weakest part and nobody had measured it. Measured now, against a

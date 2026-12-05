@@ -5,7 +5,7 @@
 
    MAIN world is required because several walls delete the ad containers from
    the page before an ISOLATED world script can see them. */
-(function () {
+(async function () {
   if (globalThis.__voidAdsScriptlets) return;
 
   /* The switch lives in extension storage, which a MAIN-world script cannot read.
@@ -18,7 +18,16 @@
     setTimeout(() => allowed(tries - 1), 100);
     return false;
   }
-  if (!allowed(15)) return;
+  let flagSettled = null;
+  const settled = new Promise((resolve) => {
+    const obs = new MutationObserver(() => {
+      const f = document.documentElement && document.documentElement.dataset.voidScriptlets;
+      if (f === "1" || f === "0") { obs.disconnect(); flagSettled = f === "1"; resolve(); }
+    });
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-void-scriptlets"] });
+    setTimeout(() => { obs.disconnect(); resolve(); }, 8000);
+  });
+  if (!allowed(80)) { await settled; if (!flagSettled) return; }
 
   globalThis.__voidAdsScriptlets = true;
 

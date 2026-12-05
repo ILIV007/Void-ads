@@ -87,6 +87,7 @@ for (const target of targets) {
   const walk = (d, rel = '') => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name), r = rel ? rel + '/' + e.name : e.name;
+      if (r === '_metadata' || r.startsWith('_metadata/')) continue;
       if (e.isDirectory()) walk(p, r); else files.push({ p, r });
     }
   };

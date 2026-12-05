@@ -360,3 +360,13 @@ for (const size of [16, 32, 48, 128, 256, 512]) {
 fs.writeFileSync(path.join(outDir, 'logo.svg'), svgDocument(true));
 fs.writeFileSync(path.join(outDir, 'logo-off.svg'), svgDocument(false));
 console.log('wrote src/icons/logo.svg + logo-off.svg');
+
+/* Edge Add-ons asks for a 300×300 store logo; Chrome wants 128×128 (already in the manifest).
+   Both are rendered from the same artwork so the store card and the toolbar never disagree. */
+const storeDir = path.join(import.meta.dirname, '..', 'store');
+fs.mkdirSync(storeDir, { recursive: true });
+for (const size of [300, 128]) {
+  const file = path.join(storeDir, `logo-${size}.png`);
+  fs.writeFileSync(file, render(size, true));
+  console.log(`wrote store/logo-${size}.png (${fs.statSync(file).size} bytes)`);
+}

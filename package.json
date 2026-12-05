@@ -23,7 +23,8 @@
     "firefox:dev": "npx --yes web-ext run --source-dir dist/firefox",
     "sign:amo": "npx --yes web-ext sign --source-dir dist/firefox --channel=listed --amo-metadata store/amo-metadata.json --artifacts-dir release/amo",
     "sign:amo:unlisted": "npx --yes web-ext sign --source-dir dist/firefox --channel=unlisted --artifacts-dir release/amo",
-    "store:shots": "node scripts/store-shots.mjs"
+    "store:shots": "node scripts/store-shots.mjs",
+    "store:edge": "node scripts/store-edge.mjs"
   },
   "license": "MIT",
   "devDependencies": {

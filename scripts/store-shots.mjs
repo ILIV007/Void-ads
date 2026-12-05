@@ -1,4 +1,7 @@
-/* Store listing shots: 1280×800 frames that put one real UI capture next to one line of copy.
+/* Store listing shots: frames that put one real UI capture next to one line of copy.
+
+   Two sizes are written, because the stores disagree: 2560×1600 (2× of 1280×800) for AMO, which
+   takes up to 2560 wide, and a literal 1280×800 for Edge and Chrome, which reject anything else.
 
    Evidence, not marketing: every frame contains a screenshot of the built extension (docs/shots),
    rendered at 2× so the store thumbnail stays sharp. Chrome does the compositing, so there is no
@@ -105,17 +108,19 @@ fs.mkdirSync(outDir, { recursive: true });
 for (const s of shots) {
   const html = path.join(tmp, s.file.replace('.png', '.html'));
   fs.writeFileSync(html, head + (s.mode === 'side' ? side(s) : bleed(s)) + '</body></html>');
-  const out = path.join(outDir, s.file);
-  await new Promise((resolve, reject) => {
-    const p = spawn(CHROME, [
-      '--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files',
-      '--force-device-scale-factor=2', '--window-size=1280,800',
-      `--screenshot=${out}`, 'file:///' + html.split(path.sep).join('/')
-    ], { stdio: 'ignore' });
-    p.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`chrome exited ${code}`))));
-  });
-  const b = fs.readFileSync(out);
-  console.log(`${s.file}  ${b.readUInt32BE(16)}x${b.readUInt32BE(20)}  ${Math.round(b.length / 1024)} KB`);
+  for (const [scale, name] of [[2, s.file], [1, s.file.replace('.png', '-1280.png')]]) {
+    const out = path.join(outDir, name);
+    await new Promise((resolve, reject) => {
+      const p = spawn(CHROME, [
+        '--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files',
+        `--force-device-scale-factor=${scale}`, '--window-size=1280,800',
+        `--screenshot=${out}`, 'file:///' + html.split(path.sep).join('/')
+      ], { stdio: 'ignore' });
+      p.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`chrome exited ${code}`))));
+    });
+    const b = fs.readFileSync(out);
+    console.log(`${name}  ${b.readUInt32BE(16)}x${b.readUInt32BE(20)}  ${Math.round(b.length / 1024)} KB`);
+  }
 }
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`store shots written to ${outDir}`);

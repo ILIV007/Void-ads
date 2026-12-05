@@ -5,6 +5,13 @@ Self-assessment of the extension, the release artifacts and the repository, run 
 real user, or it is not a finding. Anything that failed that bar is listed with the reason it was
 killed, not quietly dropped.
 
+Re-checked on 2026-12-05 at 0.7.5 after the interface pass and the Firefox test harness. What
+changed and was re-read: `identities.js` (unique names, icon allowlist), `blocker.js` (allowlist
+validation — the only new rejection path, and it refuses input rather than widening it), the popup
+and options DOM writes (still no page-controlled HTML: every new node is built with `textContent`),
+and `test/firefox.mjs` (localhost only, no credentials, temp profile removed afterwards). No new
+finding.
+
 This is not a third-party pentest. No bounty program exists for this project.
 
 ## Scope

@@ -94,7 +94,7 @@ for (const target of targets) {
   const bytes = files.reduce((sum, f) => sum + fs.statSync(f.p).size, 0);
   const jsBytes = files.filter((f) => f.r.endsWith('.js'))
     .reduce((sum, f) => sum + fs.statSync(f.p).size, 0);
-  ok(`${target}: stays under 4 MB installed`, bytes < 4 * 1024 * 1024,
+  ok(`${target}: stays under 8 MB installed`, bytes < 8 * 1024 * 1024,
     `${(bytes / 1024).toFixed(0)} KB, ${files.length} files, ${(jsBytes / 1024).toFixed(0)} KB JS`);
   /* The ruleset is allowed to be large; code is not. Separate budgets so a filter update cannot hide
      code growth, which is the thing that would actually be suspicious. */

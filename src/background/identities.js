@@ -118,7 +118,18 @@
     return scope;
   }
 
-  async function switchTo(id, opts) {
+  /* Every entry point that reads or writes the live cookie jar runs through this queue in call order.
+     Two fast switches used to interleave captureJar/applyJar/setState, so one of them restored from a
+     stale snapshot and the cookies of the identity you just left landed under the one you picked. */
+  let jarQueue = Promise.resolve();
+  function serialised(task) {
+    const run = jarQueue.then(task, task);
+    /* Keep the chain alive after a rejection so the next caller still gets its turn. */
+    jarQueue = run.then(() => {}, () => {});
+    return run;
+  }
+
+  async function switchToUnlocked(id, opts) {
     const st = await getState();
     const idx = st.identities.findIndex((i) => i.id === id);
     if (idx < 0) throw new Error('unknown identity');
@@ -155,7 +166,11 @@
     return { mode: 'cookiejar', identity: target.name, ...result };
   }
 
-  async function saveActiveJar() {
+  function switchTo(id, opts) {
+    return serialised(() => switchToUnlocked(id, opts));
+  }
+
+  async function saveActiveJarUnlocked() {
     const st = await getState();
     const idx = st.identities.findIndex((i) => i.id === st.activeIdentityId);
     if (idx < 0 || (hasContainers && st.settings.useContainers)) return null;
@@ -166,6 +181,10 @@
     st.identities[idx].savedAt = Date.now();
     await setState({ identities: st.identities });
     return st.identities[idx].jar.length;
+  }
+
+  function saveActiveJar() {
+    return serialised(() => saveActiveJarUnlocked());
   }
 
   async function renameIdentity(id, name) {

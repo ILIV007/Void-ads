@@ -111,6 +111,11 @@ async function cdp(wsUrl) {
 const getJson = async (p) => (await fetch(`http://127.0.0.1:${PORT}${p}`)).json();
 const putJson = async (p) => (await fetch(`http://127.0.0.1:${PORT}${p}`, { method: 'PUT' })).json();
 
+/* Runtime.evaluate wrapper that tolerates a context that is still being created. */
+async function evalJson(pending) {
+  try { return await pending; } catch (_) { return { result: {} }; }
+}
+
 async function waitFor(fn, ms = 20000, every = 250) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
@@ -412,7 +417,10 @@ try {
     };
     await setScriptlets(false);
     await page.send('Page.reload', { ignoreCache: true });
-    await sleep(2500);
+    await waitFor(async () => (await evalJson(page.send('Runtime.evaluate', {
+      expression: 'document.documentElement.dataset.voidScriptlets',
+      returnByValue: true
+    }))).result.value === '0');
     const off = JSON.parse((await page.send('Runtime.evaluate', {
       expression: `JSON.stringify({ marker: !!window.__voidAdsScriptlets, wallThere: !!document.getElementById('adblock-wall'), flag: document.documentElement.dataset.voidScriptlets })`,
       returnByValue: true
@@ -422,7 +430,10 @@ try {
 
     await setScriptlets(true);
     await page.send('Page.reload', { ignoreCache: true });
-    await sleep(2500);
+    await waitFor(async () => (await evalJson(page.send('Runtime.evaluate', {
+      expression: 'document.documentElement.dataset.voidScriptlets',
+      returnByValue: true
+    }))).result.value === '1');
     const back = JSON.parse((await page.send('Runtime.evaluate', {
       expression: `JSON.stringify({ marker: !!window.__voidAdsScriptlets, wallGone: !document.getElementById('adblock-wall'), flag: document.documentElement.dataset.voidScriptlets })`,
       returnByValue: true

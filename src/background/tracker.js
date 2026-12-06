@@ -7,6 +7,9 @@
 (function () {
   const { api } = globalThis.VoidApi;
   const DNR = api.declarativeNetRequest;
+  /* Only compiled static rules block; dynamic allow and remote rules carry their own ranges
+     (shared/ranges.js) and must not be counted as blocked requests. */
+  const STATIC_MAX = (globalThis.VoidRanges && globalThis.VoidRanges.STATIC_MAX) || 29999;
 
   async function countForTab(tabId) {
     if (!DNR || !DNR.getMatchedRules) return { supported: false, count: 0, domains: [], top: [] };
@@ -16,12 +19,12 @@
         minTimeStamp: Date.now() - (24 * 60 * 60 * 1000)
       });
       const info = (result && result.rulesMatchedInfo) || [];
-      /* Static blocking rules use ids 1..9999. Dynamic allow rules start at
-         10000, so they must not be counted as blocked requests. */
+      /* Only compiled static rules block; dynamic allow and remote rules carry their own ranges
+         (shared/ranges.js) and must not be counted as blocked requests. */
       const blocked = info.filter((entry) => {
         const rule = entry.rule || {};
         const id = Number(rule.ruleId != null ? rule.ruleId : entry.ruleId);
-        return Number.isFinite(id) && id > 0 && id < 10000;
+        return Number.isFinite(id) && id > 0 && id <= STATIC_MAX;
       });
       /* Group by hostname so the popup can show what was stopped, not just how
          many requests. Ordered by weight, capped for a 360px column. */

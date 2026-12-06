@@ -21,11 +21,13 @@ sessions side by side — without an account, a server, or a fingerprint farm.
 - **One package, every browser.** A single universal build plus a tuned build per store.
 - **Nothing runs remotely.** Filters are compiled on the build machine; the extension only
   reads declarative rules. No parser, no `eval`, no remote code.
-- **143 KB installed**, 85 KB of JS, 31 files.
+- **2.9 MB installed** (2.7 MB of it the compiled ruleset), 101 KB of JS, 34 files.
 - **No telemetry, no analytics, no account.**
 - **Monochrome by design.** Black, white and grey in both themes; profiles are told apart by drawn
   glyphs, not by colour.
-- **Tested against the real web**, not only fixtures: 30 sites across categories, regions and scripts.
+- **A 30-site field harness**, not only fixtures: news, sport, commerce, video and reference, in Latin,
+  Arabic, Persian and CJK scripts. It measures; it does not pass or fail, and pages that never load are
+  reported as such — see `docs/field-report.md` for the current run and its limits.
 
 ## Install
 

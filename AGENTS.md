@@ -8,8 +8,8 @@ and `docs/`.
 ```bash
 npm ci                 # one dev dependency (build-time parser)
 npm run build          # filters -> rules/, then all eight dist targets
-npm run verify         # 143 checks over the built artifacts
-npm test               # 51 assertions, no browser
+npm run verify         # 156 checks over the built artifacts
+npm test               # 67 assertions, no browser
 npm run test:e2e       # 45 checks in real Chrome over CDP  (CHROME_PATH overrides the binary)
 npm run test:field     # 30 real sites + edge conditions, writes docs/field-report.md
 npm run test:firefox   # Firefox accepts and enables the build (WebDriver BiDi)

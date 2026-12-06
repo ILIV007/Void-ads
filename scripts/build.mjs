@@ -94,6 +94,7 @@ const base = {
 const FIREFOX_BACKGROUND = [
   'shared/api.js',
   'shared/messages.js',
+  'shared/ranges.js',
   'shared/updates.js',
   'background/identities.js',
   'background/blocker.js',

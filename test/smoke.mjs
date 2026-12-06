@@ -102,7 +102,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 
-for (const file of ['src/shared/api.js', 'src/shared/backup.js', 'src/shared/messages.js', 'src/shared/updates.js', 'src/background/identities.js', 'src/background/blocker.js', 'src/background/tracker.js', 'src/background/updater.js']) {
+for (const file of ['src/shared/api.js', 'src/shared/backup.js', 'src/shared/messages.js', 'src/shared/ranges.js', 'src/shared/updates.js', 'src/background/identities.js', 'src/background/blocker.js', 'src/background/tracker.js', 'src/background/updater.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), sandbox, { filename: file });
 }
 
@@ -203,7 +203,7 @@ assert('pause emits allow rules for the paused host', pausedRules.some(
   (r) => (r.condition.initiatorDomains || []).includes('ads.example.com')
 ), 'no initiator rule for the paused host');
 assert('dynamic ids stay inside the reserved range', pausedRules.every(
-  (r) => r.id >= 10000 && r.id <= 10400
+  (r) => r.id >= 40000 && r.id <= 48000
 ), 'dynamic id outside the reserved range');
 
 const resumed = await run('resume', () => VoidBlocker.resume('ads.example.com'));
@@ -271,7 +271,7 @@ assert('rule priority spread is sane',
 matchedRules.push(
   { tabId: 1, rule: { ruleId: 12 }, requestUrl: 'https://doubleclick.net/a.gif' },
   { tabId: 1, rule: { ruleId: 44 }, requestUrl: 'https://criteo.com/b.js' },
-  { tabId: 1, rule: { ruleId: 10000 }, requestUrl: 'https://allowed.example/x' },
+  { tabId: 1, rule: { ruleId: 40000 }, requestUrl: 'https://allowed.example/x' },
   { tabId: 2, rule: { ruleId: 7 }, requestUrl: 'https://other.example/y' }
 );
 const stats = await run('tracker stats', () => VoidTracker.countForTab(1));
@@ -294,13 +294,13 @@ if (fs.existsSync(artifactPath)) {
   const staged = await run('stage unpinned', () => VoidUpdater.check({ endpoint: ENDPOINT, pin: '' }));
   assert('unpinned artifact is staged, not applied', staged && staged.ok === true && staged.staged === true, JSON.stringify(staged && { ok: staged.ok, staged: staged.staged }));
   assert('preview lists the affected domains', staged && staged.domains.length > 0, JSON.stringify(staged && staged.domains.slice(0, 3)));
-  assert('nothing applied before consent', dynamicRules.filter((r) => r.id >= 20000).length === 0);
+  assert('nothing applied before consent', dynamicRules.filter((r) => r.id >= 30000 && r.id < 40000).length === 0);
 
   const applied = await run('apply staged', () => VoidUpdater.applyStaged());
   assert('staged artifact applies', applied && applied.ok === true, JSON.stringify(applied && { ok: applied.ok }));
-  const remoteIds = dynamicRules.filter((r) => r.id >= 20000 && r.id < 28000);
+  const remoteIds = dynamicRules.filter((r) => r.id >= 30000 && r.id < 32000);
   assert('remote rules land in the reserved range', remoteIds.length === artifact.rules.length, `${remoteIds.length}/${artifact.rules.length}`);
-  assert('remote rules never collide with allowlist ids', remoteIds.every((r) => r.id >= 20000));
+  assert('remote rules never collide with allowlist ids', remoteIds.every((r) => r.id < 40000));
 
   const pinnedBad = await run('bad pin', () => VoidUpdater.check({ endpoint: ENDPOINT, pin: 'deadbeef'.padEnd(64, '0') }));
   assert('checksum mismatch is refused', pinnedBad && pinnedBad.ok === false && /checksum/.test(pinnedBad.reason), JSON.stringify(pinnedBad && pinnedBad.reason));
@@ -338,7 +338,7 @@ if (fs.existsSync(artifactPath)) {
   assert('oversized artifact is refused', tooMany && tooMany.ok === false && /cap/.test(tooMany.reason), JSON.stringify(tooMany && tooMany.reason));
 
   const cleared = await run('clear remote', () => VoidUpdater.clear());
-  assert('remote rules can be removed again', cleared > 0 && dynamicRules.filter((r) => r.id >= 20000).length === 0, String(cleared));
+  assert('remote rules can be removed again', cleared > 0 && dynamicRules.filter((r) => r.id >= 30000 && r.id < 40000).length === 0, String(cleared));
 } else {
   assert('remote artifact exists (npm run build:remote)', false);
 }

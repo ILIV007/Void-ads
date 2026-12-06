@@ -69,13 +69,16 @@ and evaluates there.
 | `hidden` | `{ [host]: selector[] }` — element-picker results |
 | `updateConfig` | `{ endpoint, pin, staged }` |
 
-Declarative rule id ranges (never overlap):
+Declarative rule id ranges (never overlap — one table in `src/shared/ranges.js`):
 
 | Range | Owner |
 |---|---|
-| `1 … 9999` | static compiled ruleset (`rules/void-ads.json`) |
-| `10000 … 10400` | dynamic allow list (site-scoped) |
-| `20000 … 28000` | remote filter delta applied from a verified artifact |
+| `1 … 29999` | static compiled ruleset (`rules/void-ads.json`, 28,183 today) |
+| `30000 … 31999` | remote filter delta applied from a verified artifact |
+| `40000 … 48000` | dynamic allow list and pauses (2 ids per host, 4,000 hosts) |
+
+Chrome rejects a dynamic rule whose id already exists in an enabled static ruleset, so a static list
+that grows past `STATIC_MAX` would silently stop allowlist updates. `verify` enforces the ceiling.
 
 ## 4. Asserting that blocking actually happened
 
@@ -100,7 +103,7 @@ allowlist behaviour.
 | Command | What it proves | Needs |
 |---|---|---|
 | `npm test` | 67 assertions on the pure logic | node only |
-| `npm run verify` | the built artifacts are correct (143 checks) | a build |
+| `npm run verify` | the built artifacts are correct (156 checks) | a build |
 | `npm run test:e2e` | 61 checks in real Chrome over CDP | Chrome |
 | `npm run test:firefox` | 9 checks in real Firefox over WebDriver BiDi | Firefox |
 | `node test/field.mjs --wide --json` | 30 real sites, machine-readable | network |

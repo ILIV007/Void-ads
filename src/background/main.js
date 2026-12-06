@@ -159,5 +159,18 @@
   }
 
   api.runtime.onInstalled.addListener(boot);
-  api.runtime.onStartup && api.runtime.onStartup.addListener(boot);
+  /* A "session" pause is stored as 0 and pruned only by expiry, so without this it outlives the
+     browser session the label promises. Clear those entries on startup. */
+  api.runtime.onStartup && api.runtime.onStartup.addListener(async () => {
+    try {
+      const stored = await api.storage.local.get(['pauses']);
+      const pauses = stored.pauses && typeof stored.pauses === 'object' ? stored.pauses : {};
+      const kept = {};
+      for (const [host, until] of Object.entries(pauses)) if (until !== 0) kept[host] = until;
+      if (Object.keys(kept).length !== Object.keys(pauses).length) {
+        await api.storage.local.set({ pauses: kept });
+      }
+    } catch (_) { /* storage unavailable: boot still proceeds */ }
+    boot();
+  });
 })();

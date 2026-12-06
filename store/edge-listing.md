@@ -40,8 +40,8 @@ WHAT IT DOES
 • Paywall and sign-in walls. Detected and lifted where the wall is client-side.
 • Identities. Each identity is a separate cookie jar. Switch between them per site; the tabs you are
   not using keep their own state. No profiles, no fingerprints, no proxy.
-• Pause per site. One tap pauses blocking for the current host for 15 minutes, an hour or a day,
-  without touching your settings, and the pause survives a restart.
+• Pause per site. One tap pauses blocking for the current host for 15 minutes, an hour, or until you
+  restart the browser, without touching your settings.
 • Allowlist. Hosts you add are normalised and validated, then matched exactly once.
 • Filter updates. Downloaded payloads are data only: a list of blocks and allows, checked against a
   fixed schema, pinned by SHA-256, fetched over HTTPS with credentials omitted and a 20 second cap.
@@ -61,7 +61,8 @@ in the browser's own storage. Uninstalling removes them.
 INTERFACE
 
 Black, white and grey only. Identities are told apart by a drawn glyph and weight, never by colour.
-Light and dark themes. Keyboard: Ctrl+Shift+1/2/3.
+Light and dark themes. Keyboard: Ctrl+Shift+3 pauses this site, Ctrl+Shift+4 copies with the current
+identity, Ctrl+Shift+5 pastes it back.
 
 Open source, MIT licensed: https://github.com/ILIV007/Void-ads
 ```
@@ -76,19 +77,22 @@ storage — keeps identities, the allowlist, pause windows and settings on the d
 cookies — reads and restores cookies for an identity when you switch, and clears them when you ask.
 Cookie values never leave the browser; the extension has no network endpoint of its own.
 
-scripting — injects the cosmetic stylesheet and the consent handler into tabs you already have open when
-a setting changes, instead of asking you to reload.
+scripting — two uses. It writes the element you picked into the page so the element you right-clicked
+gets hidden, and it pastes text your identity remembered into a field you asked it to fill. Nothing is
+injected into a tab you did not act on.
 
 tabs — shows the per-tab blocked count in the toolbar popup and knows which site the popup is describing.
 Tab URLs are matched against local rules and never transmitted.
 
 declarativeNetRequest — the ad and tracker blocking itself. Rules are compiled at build time from
-filters/core.txt into rules/static.json and shipped inside the package.
+filters/core.txt into rules/void-ads.json and shipped inside the package.
 
 declarativeNetRequestFeedback — reads back which rules matched in the current tab so the popup can show a
 count you can verify. Read-only; it does not alter rules.
 
-contextMenus — one right-click entry: add the current host to the allowlist.
+contextMenus — three right-click entries: copy the selection into the current identity, paste text
+remembered by that identity, and hide the element you clicked on this site. None of them changes the
+allowlist.
 ```
 
 ## Reviewer notes

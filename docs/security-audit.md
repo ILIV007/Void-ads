@@ -68,8 +68,8 @@ user action.
 ## Verification commands
 
 ```bash
-npm run build && npm run verify      # 143 artifact checks, 8 targets
-npm test && npm run test:e2e         # 51 assertions, 51 checks in real Chrome
+npm run build && npm run verify      # 156 artifact checks, 8 targets
+npm test && npm run test:e2e         # 67 assertions, 61 checks in real Chrome
 npm audit --omit=dev                 # 0 vulnerabilities
 node test/field.mjs                  # 6 real sites, 0 hard failures
 ```

@@ -5,7 +5,8 @@
 (function () {
   const { api, getState, setState } = globalThis.VoidApi;
   const RULESET = 'void-ads';
-  const ALLOW_IDS = { base: 10000, max: 30000 };
+  const R = globalThis.VoidRanges || { ALLOW_BASE: 40000, ALLOW_MAX: 48000, MAX_HOSTS: 4000 };
+  const ALLOW_IDS = { base: R.ALLOW_BASE, max: R.ALLOW_MAX, hosts: R.MAX_HOSTS };
 
   /* Two icon sets: the active mark, and a drained one with the slash removed.
      The toolbar therefore answers "is this page protected?" without a badge. */
@@ -129,7 +130,7 @@
         .replace(/^\*\./, '').replace(/^\./, '').replace(/^https?:\/\//, '')
         .split('/')[0])
       .filter((d) => d && d.includes('.') && !d.includes('*')))]
-      .slice(0, Math.floor((ALLOW_IDS.max - ALLOW_IDS.base) / 2));
+      .slice(0, ALLOW_IDS.hosts);
     const addRules = [];
     domains.forEach((domain, i) => {
       const id = ALLOW_IDS.base + i * 2;

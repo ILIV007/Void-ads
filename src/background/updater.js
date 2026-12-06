@@ -16,8 +16,9 @@
   const { api, getState } = globalThis.VoidApi;
   const DEFAULTS = globalThis.VoidUpdates || { schema: 1, maxRules: 3000, endpoint: '', pin: '' };
 
-  const REMOTE_BASE = 20000;
-  const REMOTE_SPAN = 8000;
+  const R = globalThis.VoidRanges || { REMOTE_BASE: 30000, REMOTE_SPAN: 2000 };
+  const REMOTE_BASE = R.REMOTE_BASE;
+  const REMOTE_SPAN = R.REMOTE_SPAN;
   const FETCH_TIMEOUT = 20000;
   const MAX_PATTERN = 2048;
 

@@ -3,6 +3,42 @@
 All notable changes are recorded here. Versions follow the release zips published under
 [Releases](https://github.com/ILIV007/Void-ads/releases).
 
+## 0.8.2 — 2026-12-06
+
+The comparison harness and a second audit found these. Two of them were regressions introduced by the
+0.8.1 fixes themselves, which is the useful kind of finding.
+
+### Fixes
+
+- **The 0.8.1 rule-id "fix" collided with the ruleset.** Moving the allowlist to `10000–30000` put it
+  on top of the static ids (1–28,183). Chrome rejects a dynamic rule whose id already exists in an
+  enabled static ruleset, so the first collision would have stopped allowlist and pause updates with
+  nothing shown to the user. All three ranges now live in `src/shared/ranges.js`: static `1–29,999`,
+  remote `30,000–31,999`, allow `40,000–48,000` (4,000 hosts — up from 200). `verify` fails the build
+  if the compiled ruleset ever reaches the remote range.
+- **Blocked-request stats used a hard-coded `id < 10000`.** With the new static ceiling every rule
+  above 10,000 would have vanished from the popup counter. It reads `STATIC_MAX` now.
+- **Two fast identity switches could restore the wrong cookie jar.** `captureJar`, `applyJar` and
+  `setState` were not serialised, so an interleaved switch saved the cookies of the identity you just
+  left under the one you had just picked. Both jar paths now run through one queue, in call order.
+- **"Session" pause outlived the session.** It is stored as `0` in `storage.local`, so it survived a
+  browser restart while the popup promised otherwise. Session pauses are cleared on startup.
+- **e2e scriptlet checks raced the worker.** Fixed 2.5 s sleeps became a poll on the document flag;
+  one run in six used to report the scriptlet as missing when it had simply not loaded yet.
+
+### Docs
+
+- The Edge Add-ons sheet was factually wrong in four places: the rules file name, the number of
+  context-menu entries, the keyboard shortcuts, and the pause durations. Corrected before submission.
+- README size claim was three years of filter growth out of date: 2.9 MB installed, 101 KB of JS,
+  34 files — not 143 KB / 85 KB / 31.
+- `docs/agents.md` now documents the three rule-id ranges and why they may not overlap.
+
+### Suites
+
+- `npm test` 67 assertions · `npm run test:e2e` 61 Chrome checks · `npm run test:firefox` 9 checks ·
+  `npm run verify` 154 artifact checks.
+
 ## 0.8.1 — 2026-12-05
 
 Fixes found by an independent audit and the head-to-head comparison, not by a failing test.

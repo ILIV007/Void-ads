@@ -17,6 +17,26 @@ const ok = (name, condition, detail = '') => {
 
 const sha256 = (data) => crypto.createHash('sha256').update(data).digest('hex');
 
+/* --- privacy claims asserted, not asserted in prose --- */
+const srcFiles = [];
+(function walkSrc(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkSrc(full);
+    else if (entry.name.endsWith('.js')) srcFiles.push(full);
+  }
+}(path.join(root, 'src')));
+
+const fetchCallers = srcFiles.filter((f) => /\bfetch\s*\(/.test(fs.readFileSync(f, 'utf8')))
+  .map((f) => path.relative(root, f).replaceAll('\\', '/'));
+ok('the optional filter update is the only outbound request',
+  fetchCallers.every((f) => f === 'src/background/updater.js'), fetchCallers.join(', '));
+
+const TELEMETRY = /google-analytics|googletagmanager|segment\.io|amplitude\.com|mixpanel|sentry\.io|fullstory|logrocket|hotjar\.com/i;
+const telemetryHits = srcFiles.filter((f) => TELEMETRY.test(fs.readFileSync(f, 'utf8')))
+  .map((f) => path.relative(root, f).replaceAll('\\', '/'));
+ok('no telemetry endpoint in the extension source', telemetryHits.length === 0, telemetryHits.join(', '));
+
 /* --- compiled artifacts --- */
 const rulesPath = path.join(root, config.outputs.rules);
 const rulesRaw = fs.readFileSync(rulesPath, 'utf8');
@@ -26,6 +46,22 @@ ok('rules parse as JSON array', Array.isArray(rules), String(rules.length));
 ok('rule ids are unique', new Set(ids).size === ids.length);
 ok('rule ids are contiguous from 1', ids[0] === 1 && ids[ids.length - 1] === ids.length);
 ok('rules stay under the static cap', rules.length <= config.limits.maxStaticRules, String(rules.length));
+/* Chrome refuses a dynamic rule whose id already exists in an enabled static ruleset, so the static
+   list must end below the dynamic allow range declared in src/shared/ranges.js. */
+const rangesSrc = fs.readFileSync(path.join(root, 'src', 'shared', 'ranges.js'), 'utf8');
+const numberFromRanges = (key) => {
+  const hit = rangesSrc.match(new RegExp(key + "[:]\\s*(\\d+)"));
+  return hit ? Number(hit[1]) : NaN;
+};
+const STATIC_MAX = numberFromRanges("STATIC_MAX");
+const ALLOW_BASE = numberFromRanges("ALLOW_BASE");
+const REMOTE_BASE = numberFromRanges("REMOTE_BASE");
+ok('ranges.js declares all three id ranges',
+  Number.isFinite(STATIC_MAX) && Number.isFinite(ALLOW_BASE) && Number.isFinite(REMOTE_BASE));
+ok('static rule ids end below the remote range',
+  Math.max(...ids) <= STATIC_MAX && STATIC_MAX < REMOTE_BASE,
+  `max ${Math.max(...ids)} / cap ${STATIC_MAX}`);
+ok('static rule ids cannot reach the allow range', STATIC_MAX < ALLOW_BASE);
 ok('every rule has action and condition', rules.every((r) => r.action && r.condition));
 ok('blocking rules carry a urlFilter or regexFilter',
   rules.every((r) => r.action.type === 'allow' || r.condition.urlFilter || r.condition.regexFilter));

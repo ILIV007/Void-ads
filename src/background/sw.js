@@ -2,6 +2,7 @@
 importScripts(
   '../shared/api.js',
   '../shared/messages.js',
+  '../shared/ranges.js',
   '../shared/updates.js',
   'identities.js',
   'blocker.js',

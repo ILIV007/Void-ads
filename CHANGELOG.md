@@ -26,18 +26,40 @@ The comparison harness and a second audit found these. Two of them were regressi
 - **e2e scriptlet checks raced the worker.** Fixed 2.5 s sleeps became a poll on the document flag;
   one run in six used to report the scriptlet as missing when it had simply not loaded yet.
 
+### Measured
+
+"Blocks ads" is now a number instead of an adjective. 126 sites — news in several languages, shops,
+video, finance, travel, reference, gaming and heavy-ad pages — measured in a throwaway headless Chrome
+with the extension disabled and enabled: same list, same 7 s window, one browser at a time.
+
+| | extension off | Void Ads on |
+|---|---|---|
+| requests over 126 sites | 5,008 | 4,658 |
+| requests blocked | 0 | 258 |
+| pages with at least one block | 0 | 43 |
+| share of baseline requests blocked (pages that loaded) | 0% | 5.3% |
+
+On the page people actually check, adblock-tester.com (34 test requests, 20 s window): **13 blocked**,
+against none with the extension off. The "15" claimed for 0.8.0 came from a different harness with a
+longer window; 13 is what this build does, and the harness lives in `bench/` so it can be argued with.
+
 ### Docs
 
-- The Edge Add-ons sheet was factually wrong in four places: the rules file name, the number of
-  context-menu entries, the keyboard shortcuts, and the pause durations. Corrected before submission.
-- README size claim was three years of filter growth out of date: 2.9 MB installed, 101 KB of JS,
-  34 files — not 143 KB / 85 KB / 31.
-- `docs/agents.md` now documents the three rule-id ranges and why they may not overlap.
+- The Edge Add-ons sheet was factually wrong in five places: the rules file name, the number of
+  context-menu entries, the `scripting` justification, the keyboard shortcuts, and the pause durations.
+  Corrected before submission.
+- `store/chrome-listing.md` is new: the exact permission justifications, data-use answers and reviewer
+  notes the Chrome Web Store questionnaire asks for.
+- README size claim was stale by three filter generations: 2.9 MB installed, 101 KB of JS, 34 files —
+  not 143 KB / 85 KB / 31.
+- `docs/agents.md` documents the three rule-id ranges and why they may not overlap.
+- `docs/field-report.md` now says in the report itself that a run where nothing loaded proves nothing,
+  instead of leaving the reader to infer it from a column of "not reachable".
 
 ### Suites
 
-- `npm test` 67 assertions · `npm run test:e2e` 61 Chrome checks · `npm run test:firefox` 9 checks ·
-  `npm run verify` 154 artifact checks.
+- `npm test` 67 assertions · `npm run test:e2e` 62 Chrome checks · `npm run test:firefox` 9 checks ·
+  `npm run verify` 156 artifact checks.
 
 ## 0.8.1 — 2026-12-05
 

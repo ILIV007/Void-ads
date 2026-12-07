@@ -104,7 +104,7 @@ allowlist behaviour.
 |---|---|---|
 | `npm test` | 67 assertions on the pure logic | node only |
 | `npm run verify` | the built artifacts are correct (156 checks) | a build |
-| `npm run test:e2e` | 61 checks in real Chrome over CDP | Chrome |
+| `npm run test:e2e` | 62 checks in real Chrome over CDP | Chrome |
 | `npm run test:firefox` | 9 checks in real Firefox over WebDriver BiDi | Firefox |
 | `node test/field.mjs --wide --json` | 30 real sites, machine-readable | network |
 | `npm run test:firefox` | Firefox accepts and enables the build | Firefox |

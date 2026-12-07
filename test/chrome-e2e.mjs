@@ -486,6 +486,16 @@ try {
     }).then((out) => out.result.value || '{}'));
     check('tracker stats API answers', typeof stats.supported === 'boolean' && typeof stats.count === 'number', JSON.stringify(stats));
 
+    /* The rule-id ranges live in one file; assert the browser really loaded them, so a literal in this
+       test cannot quietly drift away from the shipped constant. */
+    const ranges = JSON.parse(await sw2.send('Runtime.evaluate', {
+      expression: 'JSON.stringify(globalThis.VoidRanges || null)',
+      returnByValue: true
+    }).then((out) => out.result.value || 'null'));
+    check('rule-id ranges are loaded in the worker',
+      !!ranges && ranges.REMOTE_BASE === 30000 && ranges.REMOTE_MAX === 32000 && ranges.ALLOW_BASE === 40000,
+      JSON.stringify(ranges));
+
     /* v0.5: remote refresh is data-only, pin-verified, and reversible. */
     const refresh = JSON.parse(await sw2.send('Runtime.evaluate', {
       expression: `(async () => {
@@ -494,14 +504,14 @@ try {
         const PIN = ${JSON.stringify(artifactPin)};
         const good = await VoidUpdater.check({ endpoint: ENDPOINT, pin: PIN });
         const afterGood = (await chrome.declarativeNetRequest.getDynamicRules())
-          .filter((r) => r.id >= 20000 && r.id < 28000).length;
+          .filter((r) => r.id >= 30000 && r.id < 32000).length;
         const bad = await VoidUpdater.check({ endpoint: BAD, pin: PIN });
         const afterBad = (await chrome.declarativeNetRequest.getDynamicRules())
-          .filter((r) => r.id >= 20000 && r.id < 28000).length;
+          .filter((r) => r.id >= 30000 && r.id < 32000).length;
         const plainHttp = await VoidUpdater.check({ endpoint: 'http://evil.example.com/x.json', pin: '' });
         const cleared = await VoidUpdater.clear();
         const afterClear = (await chrome.declarativeNetRequest.getDynamicRules())
-          .filter((r) => r.id >= 20000 && r.id < 28000).length;
+          .filter((r) => r.id >= 30000 && r.id < 32000).length;
         return JSON.stringify({
           goodOk: good.ok, goodApplied: good.applied, afterGood,
           badOk: bad.ok, badReason: bad.reason, afterBad,

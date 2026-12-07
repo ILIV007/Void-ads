@@ -104,7 +104,7 @@ size budget, and that each target declares the background form its engine suppor
 
 | Claim | Evidence |
 |---|---|
-| Loads, blocks and hides in Chrome 158 | `npm run test:e2e` — 61 checks over CDP. The 30-site run in `docs/field-report.md` reports every site *not reachable* from this network, so it proves nothing either way and is not counted as evidence |
+| Loads, blocks and hides in Chrome 158 | `npm run test:e2e` — 62 checks over CDP. The 30-site run in `docs/field-report.md` reports every site *not reachable* from this network, so it proves nothing either way and is not counted as evidence |
 | Cosmetic injection on heavy/rewriting pages | fixed in 0.7.1 after 5 sites failed a field run; the local probe pages in `test/chrome-e2e.mjs` cover the same shapes, the live-site re-run does not |
 | Survives SPA navigation, iframes, `chrome://` pages | `node test/field.mjs` conditions block |
 | Blocking survives a killed service worker | `node test/field.mjs` conditions block |

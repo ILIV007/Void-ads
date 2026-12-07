@@ -66,7 +66,7 @@ npm install        # one dev dependency: the build-time filter parser
 npm run build      # compile filters, then emit all eight dist targets
 npm run verify     # assert the built artifacts
 npm test           # 67 assertions, no browser
-npm run test:e2e   # 61 checks, real Chrome over CDP
+npm run test:e2e   # 62 checks, real Chrome over CDP
 npm run test:field # 30 real sites + edge conditions, writes docs/field-report.md
 npm run test:firefox # 9 checks, real Firefox: install, cosmetics, blocking via a proxy
 npm run release    # build + zips + SHA256SUMS.txt

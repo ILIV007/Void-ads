@@ -69,7 +69,7 @@ user action.
 
 ```bash
 npm run build && npm run verify      # 156 artifact checks, 8 targets
-npm test && npm run test:e2e         # 67 assertions, 61 checks in real Chrome
+npm test && npm run test:e2e         # 67 assertions, 62 checks in real Chrome
 npm audit --omit=dev                 # 0 vulnerabilities
 node test/field.mjs                  # 6 real sites, 0 hard failures
 ```

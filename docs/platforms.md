@@ -92,7 +92,7 @@ Two paths exist:
 |---|---|---|
 | Chrome Web Store | `void-ads-chrome.zip` | MV3, `declarativeNetRequest`, `<all_urls>` host access needs justification |
 | Edge Add-ons | `void-ads-edge.zip` | accepts the Chrome package; `npm run store:edge` stages the zip, the 300×300 logo, three 1280×800 shots and the filled form in `release/edge/` — Partner Center is the only interactive step |
-| Firefox AMO | `void-ads-firefox.zip` | `web-ext lint` clean; gecko id `void-ads@iliv007`; `data_collection_permissions: none` declared |
+| Firefox AMO | `void-ads-firefox.zip` | listed and public: 0.7.4 signed by Mozilla, one-click install at addons.mozilla.org; gecko id `void-ads@iliv007`; `data_collection_permissions: none` declared |
 | Opera Add-ons | `void-ads-opera.zip` | Chrome package, `minimum_chrome_version` lowered to 102 |
 | Safari App Store | `dist/safari` | conversion + Xcode signing on macOS |
 

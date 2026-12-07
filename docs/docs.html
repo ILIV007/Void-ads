@@ -85,27 +85,27 @@
         the prompt to keep it.
       </p>
 
-      <h3>Firefox Add-ons (one click, once approved)</h3>
+      <h3>Firefox Add-ons (one click)</h3>
       <p>
-        The listed build goes through Mozilla review, after which it installs like any store add-on:
+        The listed build is live, so it installs like any store add-on:
         <span class="mono">about:addons</span> → search <em>Void Ads</em>, or open the listing directly.
-        Until it is approved, use the signed file below — it is the same signature, just delivered by hand.
+        That path gets you Mozilla-signed updates; the file below is the same signature delivered by hand.
       </p>
       <p class="meta">
         Listing: <a href="https://addons.mozilla.org/firefox/addon/void-ads@iliv007/">addons.mozilla.org/firefox/addon/void-ads@iliv007</a>
-        · status <span class="mono">nominated</span> (in review) · license MIT · <span class="mono">data_collection_permissions: none</span>
+        · status <span class="mono">public</span> · version 0.7.4 · license MIT · <span class="mono">data_collection_permissions: none</span>
       </p>
 
       <h3>Firefox — signed file, permanent today</h3>
       <p>
-        <span class="mono">void-ads-signed.xpi</span> from the release page carries a Mozilla signature,
-        so Firefox Release accepts it permanently. It is the newest signed file available: 0.7.4 is in review,
-        and everything since is interface work, not blocking behaviour.
+        <span class="mono">void-ads-0.7.4-signed.xpi</span> from the release page carries a Mozilla signature,
+        so Firefox Release accepts it permanently. It is the current Mozilla-signed build — the same file the
+        listing serves — and everything since is interface work, not blocking behaviour.
       </p>
       <ol>
-        <li>Download the <span class="mono">.xpi</span>.</li>
+        <li>Download <span class="mono">void-ads-0.7.4-signed.xpi</span>.</li>
         <li><span class="mono">about:addons</span> → gear icon → <strong>Install Add-on From File…</strong>.</li>
-        <li>It survives restarts. Updates stay manual until the listed build clears review.</li>
+        <li>It survives restarts. Updates from here stay manual; the store listing updates itself.</li>
       </ol>
 
       <h3>Firefox 128 or newer — temporary, for testing</h3>

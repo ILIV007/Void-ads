@@ -205,5 +205,27 @@ if (!fs.existsSync(remotePath)) {
   ok('remote artifact is a true delta of the static ruleset', overlap.length === 0, `${overlap.length} duplicates`);
 }
 
+
+/* --- shipped zips, when a release has been built --- */
+{
+  const releaseDir = path.join(root, 'release');
+  const zips = fs.existsSync(releaseDir)
+    ? fs.readdirSync(releaseDir).filter((f) => f.endsWith('.zip'))
+    : [];
+  if (zips.length) {
+    const dirty = [];
+    for (const zip of zips) {
+      const buf = fs.readFileSync(path.join(releaseDir, zip));
+      for (let i = 0; i < buf.length - 4; i++) {
+        if (buf.readUInt32LE(i) !== 0x04034b50) continue;
+        const nameLength = buf.readUInt16LE(i + 26);
+        const name = buf.slice(i + 30, i + 30 + nameLength).toString();
+        if (name.startsWith('_metadata/')) { dirty.push(zip); break; }
+      }
+    }
+    ok('no shipped zip carries Chrome\'s _metadata/', dirty.length === 0, dirty.join(', '));
+  }
+}
+
 console.log(issues.length ? `\nVERIFY: FAILED (${issues.length})` : '\nVERIFY: OK');
 process.exitCode = issues.length ? 1 : 0;

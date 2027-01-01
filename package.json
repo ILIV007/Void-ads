@@ -28,6 +28,6 @@
   },
   "license": "MIT",
   "devDependencies": {
-    "@adguard/agtree": "^4.4.0"
+    "@adguard/agtree": "^5.0.1"
   }
 }
